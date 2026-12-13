@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+# Frontend
+node_modules/
+dist/
+coverage/
+.vite/
+playwright-report/
+test-results/
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Editor and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
