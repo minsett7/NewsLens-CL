@@ -8,7 +8,9 @@ NewsLens is an English-language news analysis project for a computational lingui
 - Node.js 22.13 or later in the 22 series, or Node.js 24 LTS, with npm
 - Internet access for the initial dependency and model installation
 
-The Windows setup was verified with Python 3.11.15, Node.js 24.14.0, and npm 11.16.0. The backend loads spaCy **3.8.21** with **en_core_web_sm 3.8.0**. The model requirements file installs the pinned wheel from the official [spaCy model release](https://github.com/explosion/spacy-models/releases/tag/en_core_web_sm-3.8.0). The app starts and serves its assets locally after setup.
+Python packages are pinned in `backend/requirements.txt`, `requirements-dev.txt`, and `requirements-model.txt`. The runtime includes FastAPI 0.135.1, Pydantic 2.12.5, spaCy 3.8.21, NLTK 3.9.2, Uvicorn 0.41.0, and `en_core_web_sm` 3.8.0. The model wheel comes from the official [spaCy model release](https://github.com/explosion/spacy-models/releases/tag/en_core_web_sm-3.8.0).
+
+The frontend uses React 19.1.10, React Router 7.18.7, TypeScript 5.9.3, Vite 7.3.8, and Tailwind CSS 4.3.5. The npm lockfile pins the full frontend dependency tree. The Windows setup was verified with Python 3.11.15, Node.js 24.14.0, and npm 11.16.0.
 
 ## Windows PowerShell
 
@@ -97,7 +99,11 @@ Select **Presentation mode** for larger text and a collapsed sidebar. Use **Menu
 | `POST /api/analyze` | Token and sentence spans, stopword filtering, morphology, POS tags, chunks, named entities, and counts |
 | [GET /docs](http://127.0.0.1:8000/docs) | Swagger UI with locally served assets |
 
-If health returns `MODEL_UNAVAILABLE`, rerun the pinned requirements install command in the backend virtual environment, then restart Uvicorn. The sample endpoint and Swagger UI remain available while the model is unavailable.
+## Architecture
+
+The React app keeps the article and its result in browser memory. Vite forwards `/api` requests to the local FastAPI server. FastAPI validates the text, runs the installed spaCy pipeline once, and returns aligned tokens, sentences, and annotations with Unicode code-point offsets.
+
+spaCy supplies token boundaries, lemmas, grammatical features, POS tags, stopword flags, and entity spans. NLTK supplies Porter stems and sentence-level phrase chunking based on the fine POS tags. The teaching lexicon adds morpheme examples for selected words. Stopword filtering derives a separate view from the original tokens, so grammatical and entity annotations keep the original context.
 
 ## Analyze an article
 
@@ -112,9 +118,32 @@ $result.tokens | Format-Table id,text,lemma,stem,pos,tag,chunk_iob
 $result.entities
 ```
 
+On macOS or Linux, you can make the same kind of request with curl.
+
+```bash
+curl -sS http://127.0.0.1:8000/api/analyze \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"Apple opened an office in London."}'
+```
+
 Provide 1–10,000 Unicode code points of nonblank text. Optional `options` set `add_stopwords`, `keep_stopwords`, and `exclude_nonwords`. Keep overrides take priority. The filtered view preserves the annotations from the original text, and all offsets refer to the original Unicode code points. The endpoint returns a structured HTTP 422 for invalid input and HTTP 503 if the model is unavailable.
 
 spaCy supplies model predictions, Porter stemming supplies separate text normalization, and teaching morpheme examples apply to a small list of words with matching POS tags. Chunking uses a flat sentence-local grammar. See the [API specification](docs/API_SPEC.md) for the exact response shape.
+
+## Troubleshooting
+
+| What you see | What to check |
+| --- | --- |
+| `MODEL_UNAVAILABLE` | Install `requirements-model.txt` into the backend virtual environment and restart the backend. The sample list and Swagger remain available during setup. |
+| The frontend reports that it cannot reach the local API | Start the backend and check [its health endpoint](http://127.0.0.1:8000/api/health). Vite expects the backend on port 8000. |
+| Port 8000 or 5173 is already in use | Close the earlier NewsLens server windows if they are still running, then start both servers. If another app owns a port, free it before starting NewsLens. |
+| Windows cannot start Python after the project was moved | Rerun `setup-newslens.bat`. If the Python launcher cannot locate Python 3.11, pass the full path to a working 64-bit Python 3.11 executable. |
+
+## Limitations
+
+The app is designed for English. Model predictions depend on the sentence, chunk rules capture shallow phrases, and morpheme segments cover a limited teaching vocabulary. Removing words such as “not” can change meaning. The demo examples illustrate the outputs, and accuracy would require evaluation against annotated data.
+
+Before class, install the dependencies on the presentation laptop, run the technology sample in Presentation Mode, and repeat the demo after disconnecting the laptop from the internet. [Classroom demo guide](docs/DEMO_GUIDE.md)
 
 ## Verification
 

@@ -115,6 +115,45 @@ Phase 4 added the Morphology, POS Tagging, Chunking, and Entities pages, shared 
 
 Phase 5 added the Pipeline and About pages and their UI tests. It updated shared navigation, presentation styles, dashboard copy, the README, and this status file. The phase uses the existing sample endpoint, analysis metadata, and dependency set.
 
-## Outstanding work
+## Phase 6 · Release verification
 
-- Phase 6 covers release verification, including a fresh-clone setup and a whole-machine offline rehearsal.
+Fresh Windows clone of commit `35f20d5`. Setup started without a backend virtual environment or frontend dependencies, and the checkout path contained spaces. Verification used Python 3.11.15, Node.js 24.14.0, npm 11.16.0, spaCy 3.8.21, and the English model `en_core_web_sm` 3.8.0.
+
+| Check | Result |
+| --- | --- |
+| Windows `setup-newslens.bat` and `python -m pip check` | Passed. Setup created the environment, installed the model, and installed 275 npm packages. npm reported an esbuild postinstall approval warning. The build succeeded. |
+| `python -m ruff check .` and `python -m ruff format --check app tests` | Passed. All 13 Python files were formatted. |
+| `python -m pytest -q` | 35 passed. The integration tests loaded the real English model and simulated a missing model to verify the structured 503 and setup message. |
+| `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run test`, and `npm.cmd run build` | Passed. All 22 frontend tests passed. TypeScript and Vite produced a production build. |
+| Loopback HTTP with fresh Uvicorn and Vite processes | Passed. Model readiness, the sample list, and analysis all worked through the Vite proxy. Alternate ports kept the existing local servers available. |
+| Chromium 149.0.7827.55 and offline guards | Passed at 1280×720 and 390×844 with keyboard navigation. Browser HTTP and WebSocket routing and Python and Node socket guards allowed loopback only. The app and local Swagger worked, and the guards detected zero external connection attempts. |
+| macOS/Linux setup and host-wide network disconnect | Not run. Phase 6 tested Windows with process and browser network guards. |
+
+### Acceptance review
+
+| Acceptance item | Result and evidence |
+| --- | --- |
+| One analysis powers all six modules | Passed. Browser navigation through every Pipeline link reused the same response. |
+| Offsets, repeated tokens, and counts reconcile | Passed. Checked source slices, sentence membership, count distributions, and filter partitions for the five samples and additional inputs. Chromium preserved an emoji, blank lines, and repeated words. |
+| Stopword overrides preserve linguistic predictions | Passed. Adding and keeping words and changing punctuation exclusion changed the filtered view. Sentence, chunk, entity, POS, and grammatical annotations matched the default response. |
+| Lemmas, stems, grammatical features, and teaching segments stay distinct | Passed. Verified with the real sample output and the morphology and inspector tests. |
+| Chunks follow the grammar and match IOB | Passed. Checked non-overlap, sentence boundaries, token IDs, and B/I/O correspondence against returned spans. |
+| Entity predictions and repeated occurrences are represented | Passed. The browser showed repeated mentions at separate offsets, and frontend tests covered unfamiliar label codes. |
+| Word Inspector uses token IDs and handles absent annotations | Passed. Keyboard selection chose the second repeated token by ID. Unit tests covered unavailable chunk and entity fields. |
+| Educational module views and keyboard Presentation Mode | Passed. Reviewed method and limitation copy. Chromium verified entry, drawer dismissal, exit, and focus restoration. |
+| Invalid inputs, safe rendering, and visible errors | Passed. Checked blank, whitespace-only, and over-limit rejection, the exact 10,000-code-point boundary, an unseen sentence, punctuation-only input, and literal HTML-like text. Browser checks covered empty, loading, clear, and network failure and retry. Frontend tests covered late response protection. |
+| Fresh install, automated checks, and offline demo workflow | Passed on Windows under the conditions above. The full laptop and projector rehearsal remains a classroom check. |
+
+The technology sample returned 12 tokens, 5 chunks, and 3 entity mentions. The median response time was 27.4 ms across seven warmed loopback requests on this machine. The results describe the tested model and inputs. The release review found no application bugs that required changes.
+
+## Classroom presentation guide
+
+- Expanded the 14-minute walkthrough with presenter handoffs, live controls, observed outputs for all five samples, and a backup input for each module. [Classroom demo guide](DEMO_GUIDE.md)
+- Verified that the local FastAPI test client reported the model ready, analyzed all five samples, returned identical results on a repeated request, and kept linguistic annotations consistent across changes to the stopword settings.
+- Re-ran dependency checks, Ruff, 35 backend tests, ESLint, 22 frontend tests, TypeScript checking, and Vite production bundling. All passed. To work around cache directory permissions, Ruff and pytest ran without caches, Vitest used the Vite runner and a workspace temporary directory, and Vite bundled in memory.
+
+## Before class
+
+- Run the launcher and the technology sample on the presentation laptop with the projector connected.
+- Disconnect that laptop from the internet and repeat the demo once.
+- Rehearse the handoff and reset before taking an unseen sentence. [Classroom demo guide](DEMO_GUIDE.md)
