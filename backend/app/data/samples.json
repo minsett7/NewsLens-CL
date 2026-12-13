@@ -1,0 +1,39 @@
+{
+  "samples": [
+    {
+      "id": "technology",
+      "title": "Research center opening",
+      "category": "Technology",
+      "text": "Microsoft researchers opened a new research center in Singapore on Monday.",
+      "fictional": true
+    },
+    {
+      "id": "education",
+      "title": "University project presentations",
+      "category": "Education",
+      "text": "Students at the University of Information Technology presented their projects in Yangon on Friday. Their teachers reviewed the results.",
+      "fictional": true
+    },
+    {
+      "id": "business",
+      "title": "Renewable energy investment",
+      "category": "Business",
+      "text": "A fictional company called GreenBridge announced a $5 million investment in renewable energy in Thailand on Tuesday.",
+      "fictional": true
+    },
+    {
+      "id": "sports",
+      "title": "Tokyo tennis tournament",
+      "category": "Sports",
+      "text": "Maya Chen won a fictional tennis tournament in Tokyo on Sunday. She thanked her coaches after the match.",
+      "fictional": true
+    },
+    {
+      "id": "health",
+      "title": "Exercise and sleep study",
+      "category": "Health",
+      "text": "Researchers at a fictional institute in London studied how regular exercise affects sleep. The team published its findings in June.",
+      "fictional": true
+    }
+  ]
+}

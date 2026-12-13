@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #172c3a;
+  --color-muted: #475b67;
+  --color-paper: #f5f6f3;
+  --color-line: #d6dfda;
+  --color-navy: #142b38;
+  --color-teal-deep: #12635c;
+  --color-mint: #d6f0e8;
+  --font-sans: system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-4 outline-teal-deep;
+  }
+}
