@@ -1,6 +1,6 @@
 # NewsLens
 
-NewsLens is an English-language news analysis project for a computational linguistics classroom. The local API analyzes an article with spaCy and NLTK and returns all six NLP results in one response. The browser app includes article input, fictional samples, a summary, and interactive Tokenization and Stopword Removal pages. The remaining module views, Word Inspector, pipeline visualization, and Presentation Mode are planned for later phases.
+NewsLens is an English-language news analysis project for a computational linguistics classroom. The local API analyzes an article with spaCy and NLTK and returns all six NLP results in one response. The browser app includes article input, fictional samples, interactive pages for all six modules, and a shared Word Inspector. Pipeline visualization and Presentation Mode are planned for later phases.
 
 ## Prerequisites
 
@@ -11,6 +11,16 @@ NewsLens is an English-language news analysis project for a computational lingui
 The Windows setup was verified with Python 3.11.15, Node.js 24.14.0, and npm 11.16.0. The backend loads spaCy **3.8.21** with **en_core_web_sm 3.8.0**. The model requirements file installs the pinned wheel from the official [spaCy model release](https://github.com/explosion/spacy-models/releases/tag/en_core_web_sm-3.8.0). The app starts and serves its assets locally after setup.
 
 ## Windows PowerShell
+
+After the first-time setup, double-click [start-newslens.bat](start-newslens.bat) or run this command from the repository root.
+
+```powershell
+.\start-newslens.bat
+```
+
+The launcher opens separate backend and frontend windows. Once both servers are ready, open [NewsLens](http://127.0.0.1:5173). To stop the app, close both windows or press Ctrl+C in each one.
+
+### First-time setup and manual startup
 
 Start each terminal at the repository root.
 
@@ -60,7 +70,9 @@ npm run dev
 
 Open [NewsLens](http://127.0.0.1:5173) once both terminals are running. The dashboard shows the model version when the backend is ready. Vite forwards `/api` to port 8000. Both servers bind to loopback by default.
 
-Paste an article or choose a fictional sample and select **Analyze**. Open **Tokenization** to inspect the original text, token offsets, and sentence boundaries. On **Stopword Removal**, compare the original with the filtered text or apply custom Add and Keep entries and the punctuation and symbol setting. The article and results persist during navigation. Editing the draft keeps the previous result visible with a warning until a new analysis succeeds.
+Paste an article or choose a fictional sample and select **Analyze**. Open the module pages to view token boundaries, stopword filtering, word forms, POS tags, phrase chunks, and entity mentions from that response. Select a token in the article or a result table to open the **Word Inspector**. On **Stopword Removal**, apply custom Add and Keep entries or adjust the punctuation and symbol setting.
+
+The article, results, and token selection persist during navigation. Editing the draft keeps the previous result visible with a warning until a new analysis succeeds.
 
 | Endpoint | Result |
 | --- | --- |

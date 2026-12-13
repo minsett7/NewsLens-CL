@@ -48,22 +48,3 @@ export function NoAnalysis() {
     </div>
   )
 }
-
-export function SelectedToken() {
-  const { result, selectedId, selectToken } = useAnalysis()
-  const token = selectedId === null ? undefined : result?.tokens.find(({ id }) => id === selectedId)
-  if (!token) return null
-
-  return (
-    <section aria-label="Selected token" className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-teal-deep/30 bg-mint/45 px-4 py-3">
-      <p role="status" className="min-w-0 flex-1 text-sm">
-        <strong className="wrap-anywhere whitespace-pre-wrap">{token.text}</strong>
-        {' · '}{tokenKindLabel[token.kind]}{' · Token '}{token.id}
-        {' · Offset ['}{token.start}{', '}{token.end}{')'}
-      </p>
-      <button type="button" onClick={() => selectToken(null)} className="cursor-pointer text-sm font-semibold text-teal-deep underline">
-        Clear selection
-      </button>
-    </section>
-  )
-}

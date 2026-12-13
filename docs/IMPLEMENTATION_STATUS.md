@@ -79,8 +79,25 @@ Phase 2 changed `backend/app/main.py`, `backend/app/schemas.py`, `backend/tests/
 
 Phase 3 changed `frontend/src/App.tsx`, `frontend/src/pages/Dashboard.tsx`, `frontend/src/tests/App.test.tsx`, the README, and this status file. It added the typed API client and validators, shared analysis state, reusable annotation and result components, both module pages, and analysis UI tests. No new dependencies were needed.
 
+## Phase 4 · Remaining module pages and Word Inspector
+
+- [x] Added Morphological Analysis with response lemmas, Porter stems, grammatical features, and limited teaching segments. Missing values are shown explicitly.
+- [x] Added POS Tagging with coarse and fine tags, a count distribution, and a category filter.
+- [x] Added Chunking with bracketed phrase spans, the backend grammar, and a fine POS and IOB table that includes unchunked tokens.
+- [x] Added Named Entity Recognition with exact article highlights, mention and unique counts, category definitions, and label filters. Repeated mentions and unfamiliar label codes remain visible.
+- [x] Added a Word Inspector to all six module pages. It selects tokens by ID, shows all six annotations, keeps the selection across navigation, and restores keyboard focus when closed.
+
+### Phase 4 verification
+
+| Check | Result |
+| --- | --- |
+| `npm.cmd run lint`, `npm.cmd run test`, `npm.cmd run build` | Passed. All 18 frontend tests passed, including repeated tokens and mentions, unknown labels, count and filter consistency, null chunk and entity states, and inspector focus. TypeScript and Vite build passed. |
+| `python -m pip check`, `python -m ruff check .`, `python -m pytest -q` | Passed. All 35 backend tests passed. |
+| Chromium 149.0.7827.55 with fresh Vite and Uvicorn processes | Checked live lemmas and stems, POS filtering, bracket spans and IOB, repeated entity highlights, and keyboard inspector focus. Navigation and filters reused the analysis result. Checked desktop at 1280×720 and mobile at 390×844 and 320×700. The tested pages made zero external requests. |
+
+Phase 4 added the Morphology, POS Tagging, Chunking, and Entities pages, shared category and token fields, and the Word Inspector. It updated module routing, shared token-selection state, article annotations, and result tables. It also added module UI fixtures and tests and updated the README. The frontend reads the existing backend contract and uses the same dependencies.
+
 ## Outstanding work
 
-- Phase 4 implements Morphological Analysis, POS Tagging, Chunking, Named Entity Recognition, and the full Word Inspector.
-- Later phases implement the pipeline visualization and Presentation Mode.
+- Phase 5 implements the NLP Pipeline and About pages, Presentation Mode, and cross-page polish.
 - Fresh-clone and whole-machine offline rehearsal are part of release verification.

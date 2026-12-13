@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import {
-  AnalysisFeedback, MetricGrid, NoAnalysis, SelectedToken, tokenKindLabel,
+  AnalysisFeedback, MetricGrid, NoAnalysis, tokenKindLabel,
 } from '../components/AnalysisUI'
 import { AnnotationLegend, ArticleAnnotations, tokenStyles } from '../components/ArticleAnnotations'
 import { ResultList } from '../components/ResultList'
+import { WordInspector } from '../components/WordInspector'
 import { useAnalysis } from '../state/analysisState'
 
 const viewButton = 'min-h-11 cursor-pointer rounded-md px-4 py-2 text-sm font-semibold text-muted aria-pressed:bg-mint aria-pressed:text-navy'
@@ -39,7 +40,7 @@ export function Tokenization() {
             <h2 id="tokenized-article-heading" className="text-xl font-semibold">Original article</h2>
             <AnnotationLegend styles={Object.values(tokenStyles)} />
             <ArticleAnnotations text={result.text} tokens={result.tokens} styleToken={(token) => tokenStyles[token.kind]} />
-            <SelectedToken />
+            <WordInspector />
           </section>
           <section aria-labelledby="tokenization-details" className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -55,7 +56,7 @@ export function Tokenization() {
                   type="button"
                   aria-pressed={selectedId === token.id}
                   aria-label={token.text + ', token ' + token.id}
-                  onClick={() => selectToken(token.id)}
+                  onClick={(event) => selectToken(token.id, event.currentTarget)}
                   className="block h-full w-full cursor-pointer rounded-xl border border-line bg-white p-4 text-left hover:border-teal-deep aria-pressed:border-teal-deep aria-pressed:bg-mint/45"
                 >
                   <span className="block wrap-anywhere font-semibold">{token.text}</span>

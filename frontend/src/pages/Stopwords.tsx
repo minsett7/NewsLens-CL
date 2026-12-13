@@ -1,10 +1,11 @@
 import { useMemo } from 'react'
 import type { AnalysisResponse, Token } from '../api/types'
 import {
-  AnalysisFeedback, MetricGrid, NoAnalysis, primaryButton, SelectedToken,
+  AnalysisFeedback, MetricGrid, NoAnalysis, primaryButton,
 } from '../components/AnalysisUI'
 import { AnnotationLegend, ArticleAnnotations, filterStyles } from '../components/ArticleAnnotations'
 import { ResultList } from '../components/ResultList'
+import { WordInspector } from '../components/WordInspector'
 import { useAnalysis } from '../state/analysisState'
 
 const filterInput = 'mt-1 block w-full resize-y rounded-lg border border-line bg-paper p-3 text-sm'
@@ -95,14 +96,14 @@ function StopwordResults({ result }: { result: AnalysisResponse }) {
             </div>
           </div>
         </div>
-        <SelectedToken />
+        <WordInspector />
         <p className="text-sm leading-relaxed text-muted">The filtered view joins retained tokens with single spaces. Percent removed uses the number of word tokens.</p>
       </section>
       <section aria-labelledby="removed-tokens-heading" className="space-y-3">
         <h2 id="removed-tokens-heading" className="text-xl font-semibold">Removed and excluded tokens</h2>
         {marked.length === 0 ? <p className="text-sm text-muted">This analysis retained every token.</p> : (
           <ResultList items={marked} label="Removed and excluded tokens" renderItem={(token) => (
-            <button type="button" aria-pressed={selectedId === token.id} onClick={() => selectToken(token.id)}
+            <button type="button" aria-pressed={selectedId === token.id} onClick={(event) => selectToken(token.id, event.currentTarget)}
               className="block h-full w-full cursor-pointer rounded-xl border border-line bg-white p-4 text-left hover:border-teal-deep aria-pressed:border-teal-deep aria-pressed:bg-mint/45">
               <span className="block wrap-anywhere font-semibold">{token.text}</span>
               <span className="mt-1 block text-sm text-muted">{reason(token)} · Token {token.id}</span>

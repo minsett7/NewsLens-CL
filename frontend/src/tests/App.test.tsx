@@ -68,10 +68,10 @@ test('opens live modules and placeholders from navigation and marks the current 
     const link = navigation.getByRole('link', { name: title })
     await user.click(link)
     expect(screen.getByRole('heading', { name: title, level: 1 })).toBeInTheDocument()
-    if (title === 'Tokenization' || title === 'Stopword Removal') {
-      expect(screen.getByText('Analyze an article to see results')).toBeInTheDocument()
-    } else {
+    if (title === 'NLP Pipeline' || title === 'About') {
       expect(screen.getByText(/This page is a placeholder/)).toBeInTheDocument()
+    } else {
+      expect(screen.getByText('Analyze an article to see results')).toBeInTheDocument()
     }
     expect(screen.queryByText(presenterText)).not.toBeInTheDocument()
     expect(link).toHaveAttribute('aria-current', 'page')

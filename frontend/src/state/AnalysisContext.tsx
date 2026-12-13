@@ -8,6 +8,7 @@ import {
   stopwordEntries,
   type AnalysisDraft,
   type FilterDraft,
+  type TokenSelection,
 } from './analysisState'
 
 const emptyDraft: AnalysisDraft = {
@@ -21,7 +22,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
   const [completed, setCompleted] = useState<{ result: AnalysisResponse; filters: FilterDraft } | null>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [selectedId, selectToken] = useState<number | null>(null)
+  const [selection, setSelection] = useState<TokenSelection | null>(null)
   const active = useRef<AbortController | null>(null)
   const textLength = Array.from(draft.text).length
   const textError = getTextError(draft.text, textLength)
@@ -59,6 +60,10 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
 
   function setFilters(update: Partial<FilterDraft>) {
     updateDraft((previous) => ({ ...previous, filters: { ...previous.filters, ...update } }))
+  }
+
+  function selectToken(id: number | null, trigger?: HTMLButtonElement) {
+    setSelection(id === null ? null : { id, trigger: trigger ?? null })
   }
 
   function clear() {
@@ -105,7 +110,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
   return (
     <AnalysisContext.Provider value={{
       draft, textLength, textError, filterError, result, pending, stale, error,
-      selectedId, selectToken, selectSample, setText, setFilters, submit, clear,
+      selectedId: selection?.id ?? null, selection, selectToken, selectSample, setText, setFilters, submit, clear,
     }}>
       {children}
     </AnalysisContext.Provider>

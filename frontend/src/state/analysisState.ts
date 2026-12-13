@@ -13,6 +13,11 @@ export interface AnalysisDraft {
   filters: FilterDraft
 }
 
+export interface TokenSelection {
+  id: number
+  trigger: HTMLButtonElement | null
+}
+
 export const TEXT_LIMIT = 10_000
 
 /* eslint-disable no-control-regex -- Match the whitespace recognized by Python str.strip and str.isspace. */
@@ -51,7 +56,8 @@ interface AnalysisState {
   stale: boolean
   error: string | null
   selectedId: number | null
-  selectToken: (id: number | null) => void
+  selection: TokenSelection | null
+  selectToken: (id: number | null, trigger?: HTMLButtonElement) => void
   selectSample: (sample: Sample) => void
   setText: (text: string) => void
   setFilters: (update: Partial<FilterDraft>) => void

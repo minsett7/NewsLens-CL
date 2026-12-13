@@ -1,36 +1,8 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { fetchAnalysis, REQUEST_TIMEOUT_MS } from '../api/client'
-import type { AnalyzeRequest } from '../api/types'
-import { App } from '../App'
-import { analysis, filtered, sample, text } from './analysisFixture'
-
-function start(reply: (payload: AnalyzeRequest) => Response | Promise<Response> = () => Response.json(analysis)) {
-  const analyze = vi.fn(reply)
-  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
-    if (url === '/api/samples') return Response.json({ samples: [sample] })
-    if (url === '/api/health') {
-      return Response.json({ status: 'ready', model: 'en_core_web_sm', model_version: '3.8.0' })
-    }
-    if (url === '/api/analyze' && init?.method === 'POST' && typeof init.body === 'string') {
-      return analyze(JSON.parse(init.body))
-    }
-    throw new Error('Unexpected request')
-  }))
-  const user = userEvent.setup()
-  render(<MemoryRouter><App /></MemoryRouter>)
-  const navigation = within(screen.getByRole('navigation', { name: 'Main navigation' }))
-  return { analyze, user, navigate: (name: string) => user.click(navigation.getByRole('link', { name })) }
-}
-
-async function runSample(user: ReturnType<typeof userEvent.setup>) {
-  await screen.findByRole('option', { name: /Lab visit/ })
-  await user.selectOptions(screen.getByLabelText('Fictional sample'), 'education')
-  await user.click(screen.getByRole('button', { name: 'Analyze' }))
-  await screen.findByRole('heading', { name: 'Analysis summary' })
-}
+import { analysis, filtered, text } from './analysisFixture'
+import { runSample, start } from './analysisHarness'
 
 test('loads a sample, counts Unicode code points, and reuses the result across modules', async () => {
   const { analyze, user, navigate } = start()
