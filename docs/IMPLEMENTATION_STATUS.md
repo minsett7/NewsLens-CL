@@ -61,8 +61,26 @@ Windows PowerShell, Python 3.11.15, spaCy 3.8.21, en_core_web_sm 3.8.0, and NLTK
 
 Phase 2 changed `backend/app/main.py`, `backend/app/schemas.py`, `backend/tests/test_api.py`, and the two setup and status documents. It added `backend/app/errors.py`, `backend/app/nlp/`, and backend tests for the analysis API, grammar, and morphology.
 
+## Phase 3 · Dashboard, Tokenization, and Stopword Removal
+
+- [x] Connected the dashboard to the local sample and analysis endpoints using typed requests and validated responses. Added a Unicode code-point counter, analysis summary, loading states, and error recovery.
+- [x] Shared the draft, response, filters, and selected token across routes in memory. Draft edits mark previous results as stale. Clear resets the workspace. Requests time out after 10 seconds, and edits and Clear cancel pending requests.
+- [x] Built a Tokenization page with token and sentence views, code-point offsets, kind counts, and keyboard-selectable token annotations.
+- [x] Built a Stopword Removal page with original and normalized text, filter counts, reasons for removal or exclusion, custom Add and Keep lists, and a punctuation and symbol toggle. Apply filters submits the original article to the local backend.
+- [x] Preserved original whitespace and repeated token positions in both annotated views.
+
+### Phase 3 verification
+
+| Check | Result |
+| --- | --- |
+| `npm.cmd run lint`, `npm.cmd run test`, `npm.cmd run build` | Frontend lint, TypeScript, and Vite build passed. 13 tests passed, including navigation, Unicode alignment, stale requests, validation, filtering, safe text rendering, and timeouts. |
+| `python -m pip check`, `python -m ruff check .`, `python -m pytest -q` | Passed. All 35 backend tests passed. |
+| Chromium 149.0.7827.55 with fresh Vite and Uvicorn processes | Five sample choices loaded. The technology sample displayed 12 tokens. Navigating reused the response, filter changes submitted the same original article, and emoji, repeated tokens, and line breaks preserved their positions. Checked 1280×720, 390×844, and 320×700. The tested pages made zero external requests. |
+
+Phase 3 changed `frontend/src/App.tsx`, `frontend/src/pages/Dashboard.tsx`, `frontend/src/tests/App.test.tsx`, the README, and this status file. It added the typed API client and validators, shared analysis state, reusable annotation and result components, both module pages, and analysis UI tests. No new dependencies were needed.
+
 ## Outstanding work
 
-- Phase 3 implements article input and sample selection, shared analysis state, and tokenization and stopword result pages.
-- Later phases implement the remaining module views, Word Inspector, pipeline visualization, and Presentation Mode.
+- Phase 4 implements Morphological Analysis, POS Tagging, Chunking, Named Entity Recognition, and the full Word Inspector.
+- Later phases implement the pipeline visualization and Presentation Mode.
 - Fresh-clone and whole-machine offline rehearsal are part of release verification.

@@ -13,7 +13,9 @@ function renderApp(path = '/') {
 }
 
 function mockHealth(body: unknown, status = 200) {
-  const fetch = vi.fn(async () => Response.json(body, { status }))
+  const fetch = vi.fn(async (url: string) => url === '/api/samples'
+    ? Response.json({ samples: [] })
+    : Response.json(body, { status }))
   vi.stubGlobal('fetch', fetch)
   return fetch
 }
@@ -44,7 +46,7 @@ test('displays a helpful message when the backend is unreachable', async () => {
   expect(await screen.findByText(/Start the backend on port 8000/)).toBeInTheDocument()
 })
 
-test('opens each placeholder from the navigation and marks the current page', async () => {
+test('opens live modules and placeholders from navigation and marks the current page', async () => {
   const user = userEvent.setup()
   mockHealth({ status: 'ready', model: 'en_core_web_sm', model_version: '3.8.0' })
   renderApp()
@@ -66,7 +68,11 @@ test('opens each placeholder from the navigation and marks the current page', as
     const link = navigation.getByRole('link', { name: title })
     await user.click(link)
     expect(screen.getByRole('heading', { name: title, level: 1 })).toBeInTheDocument()
-    expect(screen.getByText(/Placeholder page for Phase 1/)).toBeInTheDocument()
+    if (title === 'Tokenization' || title === 'Stopword Removal') {
+      expect(screen.getByText('Analyze an article to see results')).toBeInTheDocument()
+    } else {
+      expect(screen.getByText(/This page is a placeholder/)).toBeInTheDocument()
+    }
     expect(screen.queryByText(presenterText)).not.toBeInTheDocument()
     expect(link).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('main')).toHaveFocus()

@@ -1,6 +1,6 @@
 # NewsLens
 
-NewsLens is an English-language news analysis project for a computational linguistics classroom. The local API analyzes an article with spaCy and NLTK and returns all six NLP results in one response. The browser app provides navigation and a live model readiness check. The input form, result pages, Word Inspector, pipeline visualization, and Presentation Mode are planned for later phases.
+NewsLens is an English-language news analysis project for a computational linguistics classroom. The local API analyzes an article with spaCy and NLTK and returns all six NLP results in one response. The browser app includes article input, fictional samples, a summary, and interactive Tokenization and Stopword Removal pages. The remaining module views, Word Inspector, pipeline visualization, and Presentation Mode are planned for later phases.
 
 ## Prerequisites
 
@@ -59,6 +59,8 @@ npm run dev
 ## Run the local demo
 
 Open [NewsLens](http://127.0.0.1:5173) once both terminals are running. The dashboard shows the model version when the backend is ready. Vite forwards `/api` to port 8000. Both servers bind to loopback by default.
+
+Paste an article or choose a fictional sample and select **Analyze**. Open **Tokenization** to inspect the original text, token offsets, and sentence boundaries. On **Stopword Removal**, compare the original with the filtered text or apply custom Add and Keep entries and the punctuation and symbol setting. The article and results persist during navigation. Editing the draft keeps the previous result visible with a warning until a new analysis succeeds.
 
 | Endpoint | Result |
 | --- | --- |
