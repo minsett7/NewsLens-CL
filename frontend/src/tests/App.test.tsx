@@ -46,7 +46,7 @@ test('displays a helpful message when the backend is unreachable', async () => {
   expect(await screen.findByText(/Start the backend on port 8000/)).toBeInTheDocument()
 })
 
-test('opens live modules and placeholders from navigation and marks the current page', async () => {
+test('opens module and project pages from navigation and marks the current page', async () => {
   const user = userEvent.setup()
   mockHealth({ status: 'ready', model: 'en_core_web_sm', model_version: '3.8.0' })
   renderApp()
@@ -68,8 +68,10 @@ test('opens live modules and placeholders from navigation and marks the current 
     const link = navigation.getByRole('link', { name: title })
     await user.click(link)
     expect(screen.getByRole('heading', { name: title, level: 1 })).toBeInTheDocument()
-    if (title === 'NLP Pipeline' || title === 'About') {
-      expect(screen.getByText(/This page is a placeholder/)).toBeInTheDocument()
+    if (title === 'NLP Pipeline') {
+      expect(screen.getByRole('figure', { name: 'How the modules share data' })).toBeInTheDocument()
+    } else if (title === 'About') {
+      expect(screen.getByRole('heading', { name: 'Tools and methods' })).toBeInTheDocument()
     } else {
       expect(screen.getByText('Analyze an article to see results')).toBeInTheDocument()
     }

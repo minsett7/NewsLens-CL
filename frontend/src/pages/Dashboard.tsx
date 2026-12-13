@@ -13,7 +13,7 @@ export function Dashboard() {
       <div>
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">News analysis dashboard</h1>
         <p className="mt-3 max-w-3xl leading-relaxed text-muted">
-          Analyze an English headline or article to see its NLP summary, token boundaries, and stopword filtering.
+          Analyze an English headline or article and explore six kinds of linguistic annotations from the same result.
         </p>
       </div>
 

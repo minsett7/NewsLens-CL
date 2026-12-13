@@ -97,7 +97,24 @@ Phase 3 changed `frontend/src/App.tsx`, `frontend/src/pages/Dashboard.tsx`, `fro
 
 Phase 4 added the Morphology, POS Tagging, Chunking, and Entities pages, shared category and token fields, and the Word Inspector. It updated module routing, shared token-selection state, article annotations, and result tables. It also added module UI fixtures and tests and updated the README. The frontend reads the existing backend contract and uses the same dependencies.
 
+## Phase 5 · Pipeline, About, and Presentation Mode
+
+- [x] Added an interactive Pipeline diagram with a separate stopword branch and the fine POS-to-chunk dependency. All six module links use the shared response. The page shows the actual spaCy component order and model version after an analysis.
+- [x] Added an About page with project purpose, tools, limitations, and runtime versions. It credits the student team collectively, following the earlier request to remove presenter labels.
+- [x] Added Presentation Mode with larger typography, stronger contrast, a collapsed sidebar, and a persistent exit control. The keyboard-accessible drawer stays available at desktop and mobile widths.
+- [x] Verified the same draft and analysis survive mode changes and navigation. Route changes reset the page scroll so the presentation header stays above the page heading.
+- [x] Verified all five fictional samples with the browser limited to local requests. Updated the README with the presentation controls.
+
+### Phase 5 verification
+
+| Check | Result |
+| --- | --- |
+| `npm.cmd run lint`, `npm.cmd run test`, `npm.cmd run build` | Passed on a standalone frontend run. All 22 tests passed, and TypeScript and Vite built successfully. |
+| `python -m pip check`, `python -m ruff check .`, `python -m pytest -q` | Passed. All 35 backend tests passed. |
+| Chromium 149.0.7827.55 with fresh Vite and Uvicorn processes | Passed at 1280×720, 390×844, and 320×700. The projector heading increased from 36 px to 44 px. The browser analyzed all five local samples, reused results on all six module links, and verified keyboard entry, drawer dismissal, and exit. External browser requests were blocked and none were attempted. |
+
+Phase 5 added the Pipeline and About pages and their UI tests. It updated shared navigation, presentation styles, dashboard copy, the README, and this status file. The phase uses the existing sample endpoint, analysis metadata, and dependency set.
+
 ## Outstanding work
 
-- Phase 5 implements the NLP Pipeline and About pages, Presentation Mode, and cross-page polish.
-- Fresh-clone and whole-machine offline rehearsal are part of release verification.
+- Phase 6 covers release verification, including a fresh-clone setup and a whole-machine offline rehearsal.

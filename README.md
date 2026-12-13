@@ -1,6 +1,6 @@
 # NewsLens
 
-NewsLens is an English-language news analysis project for a computational linguistics classroom. The local API analyzes an article with spaCy and NLTK and returns all six NLP results in one response. The browser app includes article input, fictional samples, interactive pages for all six modules, and a shared Word Inspector. Pipeline visualization and Presentation Mode are planned for later phases.
+NewsLens is an English-language news analysis project for a computational linguistics classroom. The local API analyzes an article with spaCy and NLTK and returns all six NLP results in one response. The browser app includes fictional samples, interactive pages for all six modules, a Word Inspector, a pipeline diagram, and Presentation Mode.
 
 ## Prerequisites
 
@@ -73,6 +73,10 @@ Open [NewsLens](http://127.0.0.1:5173) once both terminals are running. The dash
 Paste an article or choose a fictional sample and select **Analyze**. Open the module pages to view token boundaries, stopword filtering, word forms, POS tags, phrase chunks, and entity mentions from that response. Select a token in the article or a result table to open the **Word Inspector**. On **Stopword Removal**, apply custom Add and Keep entries or adjust the punctuation and symbol setting.
 
 The article, results, and token selection persist during navigation. Editing the draft keeps the previous result visible with a warning until a new analysis succeeds.
+
+Open **NLP Pipeline** to follow the shared document through the six modules. After analysis, the diagram links to the current results and shows the installed spaCy component order. **About** shows the project methods and the versions reported with the analysis.
+
+Select **Presentation mode** for larger text and a collapsed sidebar. Use **Menu** to open the full navigation. Press **Esc** to close an open menu, then press **Esc** again to leave Presentation Mode. You can also select **Exit presentation mode** from the top bar. All five fictional samples are served by the local backend after setup.
 
 | Endpoint | Result |
 | --- | --- |
