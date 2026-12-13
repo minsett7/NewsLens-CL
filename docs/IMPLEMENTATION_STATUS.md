@@ -152,6 +152,27 @@ The technology sample returned 12 tokens, 5 chunks, and 3 entity mentions. The m
 - Verified that the local FastAPI test client reported the model ready, analyzed all five samples, returned identical results on a repeated request, and kept linguistic annotations consistent across changes to the stopword settings.
 - Re-ran dependency checks, Ruff, 35 backend tests, ESLint, 22 frontend tests, TypeScript checking, and Vite production bundling. All passed. To work around cache directory permissions, Ruff and pytest ran without caches, Vitest used the Vite runner and a workspace temporary directory, and Vite bundled in memory.
 
+## Classroom concepts and process PDF
+
+- Added a 13-page classroom companion with a request flow diagram, one worked section per NLP module, an aligned Technology sample reference, the Word Inspector, the presenter sequence, and backup inputs. [NewsLens NLP concepts and process guide](../output/pdf/NewsLens-NLP-Concepts-and-Process-Guide.pdf)
+- Checked the five built-in samples, backup inputs, Unicode slices, repeatability, and unchanged linguistic annotations across four filter variants using the local FastAPI test client with spaCy 3.8.21, `en_core_web_sm` 3.8.0, and NLTK 3.9.2.
+- Rendered and visually reviewed all 13 pages. Verified extractable technical examples, the PDF outline, and all 12 contents links.
+- Re-ran `python -B -m pytest -q -p no:cacheprovider` (35 passed), `python -B -m ruff check --no-cache .` (passed), `npm.cmd run lint` and `npm.cmd run typecheck` (passed), and `npm.cmd run test -- --configLoader runner` (22 passed). The default Vite build output could not be cleared due to a workspace permission error. `npm.cmd run build -- --configLoader runner --outDir ../tmp/pdfs/vite-build` passed using a temporary output directory.
+
+## Phase 7 · Classroom rehearsal
+
+- Ran all five built-in samples, the six backup sentences, the Unicode example, and the fallback question prompt through the installed FastAPI backend with spaCy 3.8.21, `en_core_web_sm` 3.8.0, and NLTK 3.9.2. Checked the original-text slices for tokens, sentences, chunks, and entities.
+- Verified that the default Technology result repeats exactly and that the tested stopword overrides preserve the POS distribution, chunks, and entities. Updated the guide with the full observed entity spans, the Education chunk and entity boundary comparison, and the emoji example. [Classroom demo guide](DEMO_GUIDE.md)
+- Rehearsed all six module handoffs and the Word Inspector in Chromium 149.0.7827.55 at 1280×720 with live Vite and FastAPI servers. Verified the presentation drawer and keyboard exit at 390×844. The browser attempted no external requests.
+- Verified that **Clear** removed the draft, sample choice, result, filter overrides, and selected token. Reloading the Technology sample through the dashboard returned the same complete analysis.
+
+## Interactive classroom presentation
+
+- Added a standalone, 12-slide HTML deck with speaker notes, a slide overview, keyboard navigation, fullscreen presentation mode, and interactive explanations for the dashboard, local request flow, six NLP modules, and Word Inspector. [Interactive NewsLens presentation](../output/presentation/NewsLens-Interactive-Presentation.html)
+- Captured all five built-in samples and five teaching inputs from the local FastAPI endpoint. Checked exact span slices and compared the slide's stopword calculations with 16 API filter combinations.
+- Ran `node --check` on the embedded script. Tested the deck from a local file in Chrome 158.0.8127.108 at 1280×720 and 390×844, including navigation and history, notes, overview, presentation mode, and each module's controls. The offline browser check observed zero external requests. Projector rehearsal remains a classroom check.
+- Ruff and all 35 backend tests passed. Frontend lint, all 22 tests, TypeScript checking, and Vite production bundling passed. Vitest used `--configLoader runner` and Vite built into a temporary output directory.
+
 ## Before class
 
 - Run the launcher and the technology sample on the presentation laptop with the projector connected.

@@ -17,9 +17,9 @@ Use one shared Technology article through all six modules. The presenter assignm
 
 ## Before presenting
 
-1. Install dependencies and the pinned model ahead of time using [the setup instructions](../README.md). On Windows, run `./start-newslens.bat` after setup and wait for both servers.
+1. Install dependencies and the pinned model ahead of time using [the setup instructions](../README.md). On Windows, run `.\start-newslens.bat` after setup and wait for both servers.
 2. Open [NewsLens](http://127.0.0.1:5173) and check that the dashboard shows the English model is ready. Turn on **Presentation mode** and use **Menu** to switch pages.
-3. Rehearse the main sample on the projector. Keep a screenshot from a successful run as a labeled backup.
+3. Rehearse the main sample on the presentation laptop with the projector connected and the internet disconnected. Keep a screenshot from a successful run as a labeled backup.
 4. To reset for a new run, open the dashboard and select **Clear**. This resets the draft, result, filters, and token selection. Choose a sample or paste a sentence, then select **Analyze**.
 
 ## 1. Introduction and dashboard · MSP · 1 minute
@@ -54,14 +54,14 @@ Use one shared Technology article through all six modules. The presenter assignm
 | --- | --- |
 | Defaults | Removes `a`, `in`, and `on`. Three of 11 word tokens is **27.27%**. The period is excluded separately, leaving eight retained tokens. |
 | **Keep words** → `on` → **Apply filters** | Two of 11 word tokens are removed, or **18.18%**. The filtered view ends with `Singapore on Monday`. |
-| Optional **Add stopwords** → `center` with an empty Keep field | Four of 11 word tokens are removed. **Keep words** takes priority if the same entry appears in both lists. |
+| Optional **Add stopwords** → `center` with an empty Keep field | Four of 11 word tokens are removed, or **36.36%**. **Keep words** takes priority if the same entry appears in both lists. |
 | Optional **Exclude punctuation and symbols** unchecked, other settings at defaults | The period appears as `Monday .` in the filtered view. The stopword percentage stays **27.27%**. |
 
 Default filtered text is `Microsoft researchers opened new research center Singapore Monday`.
 
 **Say.** “A stopword list can help when you want to focus on content words for keyword search. The app joins retained tokens with spaces. Filtering can change meaning, especially when it drops negation. The other modules get the original article with its full context.”
 
-Clear the **Keep words** field and select **Apply filters** before handing over.
+Before handing over, clear both override fields, check **Exclude punctuation and symbols**, and select **Apply filters** to restore the default view.
 
 **Handoff.** “We’ve seen which tokens are kept in a filtered view. Now we’ll look at the forms and grammatical features of individual words.”
 
@@ -124,7 +124,7 @@ Clear the **Keep words** field and select **Apply filters** before handing over.
 
 ## 7. Named Entity Recognition · TSND · 2 minutes
 
-**On screen.** Open **Named Entity Recognition**. Point to the highlights in **Original article**, then select `ORG` in **Filter by entity label**. Show the **Entity mentions** table.
+**On screen.** Open **Named Entity Recognition**. Point to the highlights in **Original article**, then select `ORG` in **Filter by entity label**. Show the **Entity mentions** table and return the filter to **All categories** before the Word Inspector handoff.
 
 | Highlight | Observed model label | Meaning |
 | --- | --- | --- |
@@ -158,17 +158,23 @@ Start a backup example from the dashboard with **Clear**, then paste the text an
 | Chunking | `The young students visited the new library in Yangon.` | `[The young students] NP [visited] VP [the new library] NP [in Yangon] PP`. |
 | NER | `Apple opened an office in London. Apple hired 50 employees on Monday.` | Five mentions, four unique entities. `Apple / ORG` appears twice, plus `London / GPE`, `50 / CARDINAL`, and `Monday / DATE`. |
 
-## Built-in samples and observed counts
+## Built-in samples and observed outputs
 
-All five samples are fictional. Counts use the default filters.
+All five samples are fictional. These counts and spans came from the installed model and the default filters.
 
-| Sample | Tokens | Word tokens | Sentences | Stopwords | Chunks | Entity mentions | Extra demo opportunity |
+| Sample | Tokens | Word tokens | Sentences | Stopwords | Chunks | Mentions | Observed entity spans |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Technology · Research center opening | 12 | 11 | 1 | 3 | 5 | 3 | Shared example for all six modules. |
-| Education · University project presentations | 21 | 19 | 2 | 8 | 10 | 3 | Multiword organization span `the University of Information Technology`. |
-| Business · Renewable energy investment | 19 | 17 | 1 | 5 | 8 | 4 | Multiword `MONEY` span `$5 million`. |
-| Sports · Tokyo tennis tournament | 20 | 18 | 2 | 7 | 8 | 3 | `Maya Chen / PERSON`. |
-| Health · Exercise and sleep study | 22 | 20 | 2 | 7 | 11 | 2 | Two sentences and the date expression `June`. |
+| Technology · Research center opening | 12 | 11 | 1 | 3 | 5 | 3 | `Microsoft / ORG`, `Singapore / GPE`, `Monday / DATE` |
+| Education · University project presentations | 21 | 19 | 2 | 8 | 10 | 3 | `the University of Information Technology / ORG`, `Yangon / GPE`, `Friday / DATE` |
+| Business · Renewable energy investment | 19 | 17 | 1 | 5 | 8 | 4 | `GreenBridge / ORG`, `$5 million / MONEY`, `Thailand / GPE`, `Tuesday / DATE` |
+| Sports · Tokyo tennis tournament | 20 | 18 | 2 | 7 | 8 | 3 | `Maya Chen / PERSON`, `Tokyo / GPE`, `Sunday / DATE` |
+| Health · Exercise and sleep study | 22 | 20 | 2 | 7 | 11 | 2 | `London / GPE`, `June / DATE` |
+
+### Observed boundary differences
+
+- **Education.** The `ORG` span `the University of Information Technology` crosses two chunks, `at the University / PP` and `of Information Technology / PP`. Chunking groups by fine tags, and spaCy predicts entity spans separately.
+- **Business.** `$` is a separate symbol token, while the `MONEY` entity spans the full `$5 million`. The default filtered view drops the currency symbol and the period separately from the five stopwords.
+- **Unicode backup.** Try `🙂 Apple opened an office in London. Apple opened another.` The first `Apple` is token 1 at `[2, 7)`, and the second is token 8 at `[36, 41)`. The model included the emoji in the first `ORG` span, `🙂 Apple`, while the tokenization view shows it as a separate symbol. Use the unadorned Apple backup above to demonstrate repeated `Apple / ORG` mentions.
 
 ## Likely lecturer questions
 

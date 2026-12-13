@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An interactive classroom presentation tracing one English news sentence through the NewsLens NLP pipeline.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>NewsLens | Interactive presentation</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Aptos", "Segoe UI", system-ui, sans-serif;
+      --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+      --serif: Georgia, "Times New Roman", serif;
+      --chrome: #121e2b;
+      --chrome-2: #192938;
+      --chrome-line: #344553;
+      --chrome-muted: #b0c2cd;
+      --chrome-text: #e9f1f0;
+      --paper: #fbf9f3;
+      --sheet: #fffdf8;
+      --desk: #eae8df;
+      --ink: #172c38;
+      --muted: #495d64;
+      --line: #d9ded5;
+      --accent: #006955;
+      --mint: #dff1e9;
+      --mint-light: #adedd6;
+      --violet: #563c72;
+      --lilac: #eee5f5;
+      --rust: #803e24;
+      --sand: #f3e7d6;
+      --shadow: 0 18px 45px #303e3918;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--desk); color: var(--ink); }
+    button, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; }
+    a { color: var(--accent); text-underline-offset: .24em; }
+    :focus-visible { outline: 3px solid #147cdc; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    h1, h2, h3, p, blockquote, figure, ol, ul, dl, dd { margin: 0; }
+    code, kbd, .mono { font-family: var(--mono); }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .skip-link { position: absolute; z-index: 10; top: .75rem; left: .75rem; padding: .75rem 1rem; color: white; background: var(--accent); transform: translateY(-180%); }
+    .skip-link:focus { transform: none; }
+
+    .masthead, .deckbar { background: var(--chrome); color: var(--chrome-text); }
+    .masthead { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 65px; padding: 10px clamp(13px, 2.5vw, 34px); border-bottom: 1px solid var(--chrome-line); }
+    .brand { display: inline-flex; align-items: center; gap: 11px; color: inherit; text-decoration: none; white-space: nowrap; }
+    .brand-mark { display: grid; grid-template-columns: 4px 4px 4px; align-items: end; gap: 3px; place-content: center; width: 35px; height: 35px; border: 1px solid #599381; border-radius: 9px; background: #224137; }
+    .brand-mark i { display: block; background: var(--mint-light); border-radius: 1px; }
+    .brand-mark i:nth-child(1) { height: 8px; }
+    .brand-mark i:nth-child(2) { height: 16px; }
+    .brand-mark i:nth-child(3) { height: 12px; }
+    .brand-name { font-size: 1.13rem; font-weight: 700; letter-spacing: -.025em; }
+    .brand-label { color: var(--chrome-muted); border-left: 1px solid var(--chrome-line); padding-left: 11px; font-size: .8rem; }
+    .toolbar, .pager, .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .toolbar { justify-content: flex-end; }
+    .quiet, .present-button, .pager button, .action, .chip, .tab, select {
+      min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: .5ch;
+      padding: 7px 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); font-size: .87rem; font-weight: 650; text-decoration: none;
+    }
+    .quiet, .pager button { color: var(--chrome-text); border-color: var(--chrome-line); background: var(--chrome-2); }
+    .quiet:hover, .pager button:not(:disabled):hover { background: #284054; border-color: #658292; }
+    .present-button { background: var(--mint-light); border-color: var(--mint-light); color: #12382b; }
+    .present-button:hover { background: #d1f8e8; }
+    .action { background: var(--accent); border-color: var(--accent); color: white; }
+    .action:hover { background: #005243; }
+    .action.secondary { color: var(--accent); background: var(--sheet); border-color: #a9c6bc; }
+    .action.secondary:hover, .chip:hover, .tab:hover { background: var(--mint); border-color: #a2c3b7; }
+    .chip[aria-pressed="true"], .tab[aria-pressed="true"], .item-button[aria-pressed="true"], .node[aria-pressed="true"] { color: #004e40; background: var(--mint); border-color: #448573; box-shadow: inset 0 -2px 0 #548e7d; }
+    .chip:disabled { opacity: .52; }
+    kbd { border: 1px solid currentColor; border-radius: 4px; padding: 1px 5px; font-size: .72em; }
+
+    .workspace { display: grid; grid-template-columns: 216px minmax(0, 1fr); min-height: 0; }
+    .rail { overflow-y: auto; background: var(--chrome); color: var(--chrome-text); padding: 21px 11px 15px; border-right: 1px solid var(--chrome-line); scrollbar-width: thin; }
+    .rail-section { padding: 0 5px; margin-bottom: 17px; }
+    .rail-section h2 { margin: 0 8px 7px; color: #a4bdc5; font-size: .65rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .rail a { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 7px; align-items: center; min-height: 35px; padding: 5px 8px; margin: 2px 0; border: 1px solid transparent; border-radius: 7px; color: var(--chrome-muted); text-decoration: none; font-size: .83rem; line-height: 1.18; }
+    .rail a:hover { background: var(--chrome-2); color: white; }
+    .rail a[aria-current="page"] { color: #d9f8ec; background: #25433e; border-color: #416d62; }
+    .rail .mono { font-size: .72em; opacity: .86; }
+    .viewport { overflow-y: auto; min-width: 0; padding: clamp(12px, 2vw, 25px) clamp(12px, 2.5vw, 34px); scrollbar-color: #9baea5 transparent; }
+    .content { width: 100%; max-width: 1390px; margin: 0 auto; }
+    .slide-info { display: flex; justify-content: space-between; align-items: center; gap: 8px 18px; flex-wrap: wrap; margin: 0 0 10px; color: #415850; font-size: .76rem; font-weight: 650; }
+    .slide-info .snapshot::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 .5em .09em 0; border-radius: 50%; background: #007a60; }
+    .stage { min-height: clamp(490px, 41vw, 715px); padding: clamp(22px, 3.2vw, 52px); border: 1px solid #d5d8cc; border-radius: 14px; background: var(--paper); box-shadow: var(--shadow); }
+    .stage.hero-stage { min-height: 0; padding: 0; overflow: hidden; }
+    .stage-heading { display: grid; gap: 8px; margin-bottom: 23px; }
+    .eyebrow { color: var(--accent); font-size: .69rem; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { font: 700 clamp(2rem, 4.2vw, 4rem)/1.035 var(--serif); letter-spacing: -.047em; text-wrap: balance; }
+    .lede { max-width: 70ch; color: var(--muted); font-size: clamp(.98rem, 1.36vw, 1.18rem); line-height: 1.45; text-wrap: pretty; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); min-height: clamp(490px, 46vw, 715px); }
+    .hero-copy { padding: clamp(25px, 4vw, 62px); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 20px; }
+    .hero h1 { text-wrap: wrap; font-size: clamp(3.25rem, 6.4vw, 6.6rem); }
+    .hero h1 span { display: block; color: var(--accent); font-size: .51em; line-height: 1.11; letter-spacing: -.055em; margin-top: .21em; }
+    .hero-art { position: relative; align-content: center; display: grid; gap: 21px; padding: clamp(25px, 3.2vw, 48px); min-width: 0; color: #f6f6e9; background: radial-gradient(ellipse at 95% 4%, #315f58, transparent 66%), linear-gradient(160deg, #11232d, #10252b); isolation: isolate; }
+    .hero-art::before { content: ""; position: absolute; z-index: -1; inset: 0; opacity: .28; background-image: linear-gradient(#a6cdcb25 1px, transparent 1px), linear-gradient(90deg, #a6cdcb25 1px, transparent 1px); background-size: 34px 34px; }
+    .hero-art .eyebrow { color: #b1e9d4; }
+    .hero-art blockquote { font: 400 clamp(1.6rem, 2.7vw, 3rem)/1.43 var(--serif); letter-spacing: -.022em; }
+    .hero-art mark { background: transparent; color: #b8f0da; text-decoration: underline; text-decoration-color: #72d7b999; text-underline-offset: .19em; text-decoration-thickness: .075em; }
+    .sample-key { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sample-key button { display: inline-flex; align-items: center; gap: .5ch; background: #1a383a; color: #d7f5ea; border: 1px solid #619a88; border-radius: 6px; padding: 6px 9px; min-height: 38px; font-size: .78rem; }
+    .sample-key button:hover { background: #315d56; }
+    .sample-key code { color: #a4e9d3; font-size: .86em; }
+    .hero-facts { display: flex; flex-wrap: wrap; gap: 7px 18px; color: #c2d7d2; font-size: .83rem; padding-top: 14px; border-top: 1px solid #52827b; }
+
+    .stack { display: grid; gap: 13px; min-width: 0; }
+    .split { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(0, .76fr); gap: 15px; align-items: start; }
+    .panel { min-width: 0; display: grid; gap: 9px; align-content: start; padding: clamp(12px, 1.6vw, 20px); border: 1px solid var(--line); border-radius: 9px; background: var(--sheet); }
+    .panel h2, .panel h3, .subhead { font-size: 1.02rem; line-height: 1.24; }
+    .panel p, .message p, .note-copy { font-size: .9rem; line-height: 1.46; }
+    .detail-label { color: var(--muted); font-size: .73rem; font-weight: 700; }
+    .muted { color: var(--muted); }
+    .article { font: 400 clamp(1.22rem, 2.05vw, 2.1rem)/1.5 var(--serif); letter-spacing: -.018em; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .metrics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+    .metric { min-width: 0; display: grid; gap: 4px; padding: 11px 10px; border: 1px solid #cee0d7; border-radius: 8px; background: var(--mint); }
+    .metric b { color: #004f40; font: 700 clamp(1.55rem, 2.6vw, 2.55rem)/1.06 var(--serif); letter-spacing: -.055em; }
+    .metric span { font-size: .78rem; line-height: 1.2; color: #34534a; }
+    .metrics.small { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .message { display: grid; gap: 4px; padding: 11px 14px; border-inline-start: 3px solid #548575; border-radius: 0 6px 6px 0; background: var(--mint); }
+    .message strong { font-size: .85rem; }
+    .message.warm { border-color: #b47f58; background: var(--sand); }
+    .message.lilac { border-color: #8c6fa6; background: var(--lilac); }
+    .controls { align-items: stretch; }
+    .controls-label { align-self: center; color: var(--muted); font-size: .78rem; font-weight: 650; margin-right: 4px; }
+    .signature { color: #395650; font: .8rem/1.45 var(--mono); overflow-wrap: anywhere; }
+    .rows { display: grid; gap: 5px; }
+    .field { display: grid; grid-template-columns: minmax(84px, .47fr) minmax(0, .53fr); gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line); }
+    .field:last-child { border: 0; }
+    .field dt { color: var(--muted); font-size: .76rem; font-weight: 650; }
+    .field dd { font-size: .85rem; font-weight: 650; overflow-wrap: anywhere; }
+    .code-block { margin: 0; padding: 11px 13px; border-radius: 7px; background: #e9efed; color: #124e42; font: .79rem/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+    .flow-line { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; align-items: stretch; }
+    .flow-arrow { align-self: center; justify-self: center; color: var(--accent); font-weight: 750; font-size: 1.2rem; }
+    .node { min-width: 0; text-align: left; display: grid; align-content: center; gap: 3px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); }
+    .node:hover { background: var(--mint); border-color: #9bbcaf; }
+    .node b { font-size: .9rem; line-height: 1.2; }
+    .node span { color: var(--muted); font-size: .72rem; line-height: 1.3; overflow-wrap: anywhere; }
+    .branch-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+    .branch-flow { position: relative; display: grid; gap: 0; }
+    .branch-root { justify-self: center; min-width: 165px; padding: 9px 16px; border-radius: 8px; background: #204b44; color: #fff; text-align: center; font-size: .86rem; font-weight: 700; }
+    .branch-stem { justify-self: center; width: 1px; height: 11px; background: #55917e; }
+    .branch-flow .branch-grid { position: relative; }
+    .branch-flow .branch-grid::before { position: absolute; top: 0; left: calc(12.5% - 3.4px); right: calc(12.5% - 3.4px); border-top: 1px solid #55917e; content: ""; }
+    .branch-flow .branch::before { content: ""; justify-self: center; height: 11px; border-left: 1px solid #55917e; }
+    .branch { display: grid; gap: 3px; align-content: start; }
+    .branch a { display: grid; align-content: center; gap: 3px; min-height: 55px; padding: 7px 9px; border: 1px solid #c6d8d0; border-radius: 8px; color: #075445; background: var(--sheet); text-decoration: none; font-size: .82rem; font-weight: 700; line-height: 1.2; }
+    .branch a:hover { background: var(--mint); }
+    .branch a span { color: var(--muted); font-weight: 400; font-size: .74rem; }
+    .branch .down { color: var(--accent); font-size: 1rem; margin-left: 10px; }
+    .component-chain { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .component-chain li { display: flex; gap: 6px; align-items: center; }
+    .component-chain li:not(:last-child)::after { content: "→"; color: var(--accent); }
+    .component-chain button { font-family: var(--mono); font-size: .78rem; }
+
+    .token-list { display: flex; align-items: stretch; flex-wrap: wrap; gap: 6px; }
+    .token { display: grid; gap: 3px; text-align: left; min-width: 39px; min-height: 43px; border: 1px solid #cbd8d0; border-radius: 7px; background: var(--sheet); padding: 6px 9px; font-weight: 650; font-size: .85rem; }
+    .token .mono { color: var(--muted); font-size: .68rem; font-weight: 500; }
+    .token:hover { background: var(--mint); }
+    .token[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); background: var(--mint); }
+    .token.punctuation { border-style: dashed; }
+    .token-matrix { display: grid; gap: 9px; }
+    .annotation { white-space: pre-wrap; font-size: clamp(1.06rem, 1.76vw, 1.64rem); line-height: 1.8; overflow-wrap: anywhere; }
+    .annotation mark { background: var(--lilac); color: #4c2f68; border-radius: 4px; padding-block: .10em; text-decoration: underline; text-decoration-color: #8e70ad; text-underline-offset: .22em; }
+    .annotation mark.chunk { color: #035b4c; background: var(--mint); text-decoration-color: #559581; }
+    .annotation mark.excluded { color: #354a59; background: #e7eaf0; text-decoration-style: dashed; text-decoration-color: #697a88; }
+    .annotation mark.removed { color: #733622; background: #f4e3d9; text-decoration: line-through 2px; }
+    .annotation small { font: 650 .52em var(--mono); white-space: nowrap; margin-left: .2em; }
+    .morphemes { display: flex; flex-wrap: wrap; gap: 6px; }
+    .morpheme { display: grid; gap: 2px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--mint); }
+    .morpheme[data-process="derivation"] { background: var(--lilac); }
+    .morpheme[data-process="inflection"] { background: var(--sand); }
+    .morpheme small { font-size: .7rem; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .84rem; text-align: left; }
+    th { color: var(--muted); font-weight: 700; font-size: .72rem; }
+    th, td { padding: 6px 7px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .table-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .tag { font: .8rem var(--mono); color: #005444; }
+    .item-list, .bar-list { display: grid; gap: 6px; }
+    .item-button { display: flex; justify-content: space-between; align-items: center; gap: 9px; border: 1px solid var(--line); background: var(--sheet); border-radius: 7px; padding: 7px 9px; min-height: 39px; text-align: left; }
+    .item-button:hover { background: var(--mint); }
+    .bar-row { display: grid; grid-template-columns: minmax(53px, 1fr) minmax(45px, 3fr) auto; gap: 8px; align-items: center; font-size: .76rem; }
+    meter { width: 100%; height: .72rem; }
+    meter::-webkit-meter-bar { background: #e7eee9; border: 0; border-radius: 4px; }
+    meter::-webkit-meter-optimum-value { background: #31856d; border-radius: 4px; }
+    meter::-moz-meter-bar { background: #31856d; }
+    .inspector-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .inspector-grid .panel { padding: 10px 12px; }
+    .inspector-grid .panel p { font-size: .78rem; }
+    .inspector-grid .panel strong { font-size: .93rem; }
+
+    .deckbar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px clamp(12px, 2.5vw, 34px); border-top: 1px solid var(--chrome-line); }
+    .progress { position: absolute; top: -1px; left: 0; height: 2px; width: 100%; appearance: none; background: transparent; border: 0; }
+    .progress::-webkit-progress-bar { background: transparent; }
+    .progress::-webkit-progress-value { background: #8ad9bf; }
+    .progress::-moz-progress-bar { background: #8ad9bf; }
+    .pager { gap: 7px; flex-wrap: nowrap; }
+    .pager button { border-radius: 8px; min-width: 43px; min-height: 39px; padding: 5px 8px; }
+    .pager button:disabled { opacity: .45; }
+    #slide-count { min-width: 57px; text-align: center; color: var(--chrome-text); font: .79rem var(--mono); }
+    .keyboard-hint, #footer-location { color: var(--chrome-muted); font-size: .77rem; }
+    .keyboard-hint { margin-left: auto; white-space: nowrap; }
+    .exit { display: none; }
+    body.presenting { grid-template-rows: minmax(0, 1fr) auto; background: #0c1924; }
+    .presenting .masthead, .presenting .rail, .presenting .slide-info { display: none; }
+    .presenting .workspace { grid-template-columns: minmax(0, 1fr); }
+    .presenting .viewport { padding: clamp(8px, 1.4vw, 24px); }
+    .presenting .stage { min-height: calc(100dvh - 100px); }
+    .presenting .hero { min-height: inherit; }
+    .presenting .exit { display: inline-flex; }
+
+    dialog { width: min(900px, calc(100% - 28px)); max-height: min(820px, calc(100dvh - 28px)); overflow: auto; border: 1px solid #a6bbb0; border-radius: 13px; padding: clamp(14px, 2.5vw, 25px); background: var(--paper); color: var(--ink); box-shadow: 0 20px 80px #071d2780; }
+    dialog::backdrop { background: #0d1929b9; }
+    .dialog-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .dialog-heading h2 { font: 700 1.6rem var(--serif); letter-spacing: -.03em; }
+    .overview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .overview-link { display: grid; align-content: start; gap: 4px; min-height: 78px; text-align: left; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); color: var(--ink); }
+    .overview-link:hover, .overview-link[aria-current="page"] { background: var(--mint); border-color: #559682; }
+    .overview-link small { color: var(--muted); }
+    #notes-dialog { max-width: 610px; }
+    .notes-body { display: grid; gap: 11px; }
+
+    @media (max-height: 780px) and (min-width: 861px) {
+      .viewport { padding-top: 13px; }
+      .stage { padding-top: 27px; padding-bottom: 27px; }
+      .stage-heading { margin-bottom: 16px; gap: 6px; }
+      .stage-heading h1 { font-size: clamp(2.35rem, 3.8vw, 3.55rem); }
+      .rail { padding-top: 14px; }
+      .rail-section { margin-bottom: 12px; }
+      .rail a { min-height: 32px; }
+      .hero { min-height: min(500px, calc(100dvh - 154px)); }
+      .inspector-grid .panel { gap: 5px; padding-block: 8px; }
+    }
+    @media (max-width: 1040px) {
+      .workspace { grid-template-columns: 180px minmax(0, 1fr); }
+      .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .keyboard-hint { display: none; }
+    }
+    @media (max-width: 860px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .rail, .brand-label { display: none; }
+      .stage { min-height: 0; }
+      .hero { min-height: 475px; }
+      .hero h1 { font-size: clamp(3rem, 9vw, 5rem); }
+    }
+    @media (max-width: 570px) {
+      .masthead { gap: 5px; padding: 7px 9px; }
+      .brand { gap: 5px; }
+      .brand-name { font-size: .98rem; }
+      .brand-mark { width: 24px; height: 28px; }
+      .toolbar { gap: 3px; }
+      .toolbar button { font-size: .74rem; padding: 5px 7px; min-height: 40px; }
+      .toolbar .icon { display: none; }
+      .viewport { padding: 9px; }
+      .stage { padding: 16px; }
+      .stage-heading { margin-bottom: 17px; }
+      .hero, .split { grid-template-columns: minmax(0, 1fr); }
+      .hero-copy, .hero-art { padding: 22px; gap: 15px; }
+      .hero .action { font-size: .79rem; }
+      .flow-line { grid-template-columns: minmax(0, 1fr); }
+      .flow-arrow { rotate: 90deg; line-height: .8; }
+      .branch-grid, .inspector-grid, .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .branch-flow .branch-grid::before, .branch-flow .branch::before { display: none; }
+      .branch-stem { height: 8px; background: transparent; }
+      .metrics.small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .table-pair { grid-template-columns: minmax(0, 1fr); }
+      .deckbar { padding: 5px 9px; }
+      .presenting #footer-location { display: none; }
+      .panel { padding: 10px; }
+      .panel p { font-size: .84rem; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      button, .rail a { transition: background-color .16s ease, border-color .16s ease; }
+    }
+    @media print {
+      body { display: block; height: auto; background: white; }
+      .masthead, .rail, .deckbar, .slide-info, dialog { display: none !important; }
+      .workspace, .viewport { display: block; overflow: visible; padding: 0; }
+      .stage { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#slide-heading">Skip to slide</a>
+  <header class="masthead">
+    <a class="brand" href="#intro" data-slide="intro">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-name">NewsLens</span>
+      <span class="brand-label">Classroom presentation</span>
+    </a>
+    <div class="toolbar" aria-label="Presentation tools">
+      <button class="quiet" type="button" id="overview" title="Slide overview (G)"><span class="icon" aria-hidden="true">▦</span> Overview</button>
+      <button class="quiet" type="button" id="notes" title="Speaker notes (N)">Notes</button>
+      <button class="present-button" type="button" id="present" title="Presentation mode (F)"><span class="icon" aria-hidden="true">▶</span> Present</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <nav class="rail" id="slide-nav" aria-label="Slides"></nav>
+    <main class="viewport" id="viewport">
+      <div class="content">
+        <div class="slide-info"><span id="location"></span><span class="snapshot">Recorded local model output</span></div>
+        <article class="stage" id="stage" aria-labelledby="slide-heading"></article>
+      </div>
+      <noscript><p class="message">Enable JavaScript in this browser to use the slides and controls.</p></noscript>
+    </main>
+  </div>
+
+  <footer class="deckbar">
+    <progress class="progress" id="progress" value="1" max="12" aria-label="Presentation progress"></progress>
+    <span id="footer-location"></span>
+    <span class="keyboard-hint"><kbd>←</kbd> <kbd>→</kbd> navigate · <kbd>G</kbd> overview · <kbd>N</kbd> notes · <kbd>F</kbd> present</span>
+    <button class="quiet exit" type="button" id="exit-present">Exit presentation</button>
+    <nav class="pager" aria-label="Slide controls">
+      <button id="prev" type="button" aria-label="Previous slide">←</button>
+      <span id="slide-count" aria-hidden="true"></span>
+      <button id="next" type="button" aria-label="Next slide">→</button>
+    </nav>
+  </footer>
+  <div id="announce" class="sr-only" role="status" aria-atomic="true"></div>
+
+  <dialog id="overview-dialog" aria-labelledby="overview-title">
+    <div class="dialog-heading"><h2 id="overview-title">Slide overview</h2><button class="chip" type="button" data-close autofocus>Close</button></div>
+    <div class="overview-grid" id="overview-grid"></div>
+  </dialog>
+  <dialog id="notes-dialog" aria-labelledby="notes-title">
+    <div class="dialog-heading"><h2 id="notes-title">Speaker notes</h2><button class="chip" type="button" data-close autofocus>Close</button></div>
+    <div class="notes-body" id="notes-body"></div>
+  </dialog>
+
+  <!-- Sample outputs captured from NewsLens POST /api/analyze using the installed model. -->
+  <script type="application/json" id="sample-data">{"samples":[{"id":"technology","title":"Research center opening","category":"Technology","text":"Microsoft researchers opened a new research center in Singapore on Monday.","fictional":true,"stats":{"total_tokens":12,"word_tokens":11,"punctuation_tokens":1,"other_tokens":0,"sentence_count":1,"stopword_count":3,"retained_token_count":8,"excluded_nonword_count":1,"chunk_count":5,"entity_count":3,"unique_entity_count":3}},{"id":"education","title":"University project presentations","category":"Education","text":"Students at the University of Information Technology presented their projects in Yangon on Friday. Their teachers reviewed the results.","fictional":true,"stats":{"total_tokens":21,"word_tokens":19,"punctuation_tokens":2,"other_tokens":0,"sentence_count":2,"stopword_count":8,"retained_token_count":11,"excluded_nonword_count":2,"chunk_count":10,"entity_count":3,"unique_entity_count":3}},{"id":"business","title":"Renewable energy investment","category":"Business","text":"A fictional company called GreenBridge announced a $5 million investment in renewable energy in Thailand on Tuesday.","fictional":true,"stats":{"total_tokens":19,"word_tokens":17,"punctuation_tokens":1,"other_tokens":1,"sentence_count":1,"stopword_count":5,"retained_token_count":12,"excluded_nonword_count":2,"chunk_count":8,"entity_count":4,"unique_entity_count":4}},{"id":"sports","title":"Tokyo tennis tournament","category":"Sports","text":"Maya Chen won a fictional tennis tournament in Tokyo on Sunday. She thanked her coaches after the match.","fictional":true,"stats":{"total_tokens":20,"word_tokens":18,"punctuation_tokens":2,"other_tokens":0,"sentence_count":2,"stopword_count":7,"retained_token_count":11,"excluded_nonword_count":2,"chunk_count":8,"entity_count":3,"unique_entity_count":3}},{"id":"health","title":"Exercise and sleep study","category":"Health","text":"Researchers at a fictional institute in London studied how regular exercise affects sleep. The team published its findings in June.","fictional":true,"stats":{"total_tokens":22,"word_tokens":20,"punctuation_tokens":2,"other_tokens":0,"sentence_count":2,"stopword_count":7,"retained_token_count":13,"excluded_nonword_count":2,"chunk_count":11,"entity_count":2,"unique_entity_count":2}}],"technology":{"text":"Microsoft researchers opened a new research center in Singapore on Monday.","options":{"exclude_nonwords":true,"add_stopwords":[],"keep_stopwords":[]},"metadata":{"model":"en_core_web_sm","model_version":"3.8.0","spacy_version":"3.8.21","nltk_version":"3.9.2","pipeline":["tok2vec","tagger","parser","attribute_ruler","lemmatizer","ner"],"offset_unit":"unicode_code_point"},"stats":{"total_tokens":12,"word_tokens":11,"punctuation_tokens":1,"other_tokens":0,"sentence_count":1,"stopword_count":3,"retained_token_count":8,"excluded_nonword_count":1,"chunk_count":5,"entity_count":3,"unique_entity_count":3},"tokens":[{"id":0,"text":"Microsoft","start":0,"end":9,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"Microsoft","stem":"microsoft","pos":"PROPN","tag":"NNP","morphology":{"Number":"Sing"},"decomposition":null,"chunk_id":0,"chunk_iob":"B-NP","entity_id":0},{"id":1,"text":"researchers","start":10,"end":21,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"researcher","stem":"research","pos":"NOUN","tag":"NNS","morphology":{"Number":"Plur"},"decomposition":{"source":"teaching_lexicon","segments":[{"text":"research","role":"root","process":"base","explanation":"Base word."},{"text":"er","role":"suffix","process":"derivation","explanation":"Forms an agent noun."},{"text":"s","role":"suffix","process":"inflection","explanation":"Marks plural number."}]},"chunk_id":0,"chunk_iob":"I-NP","entity_id":null},{"id":2,"text":"opened","start":22,"end":28,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"open","stem":"open","pos":"VERB","tag":"VBD","morphology":{"Tense":"Past","VerbForm":"Fin"},"decomposition":{"source":"teaching_lexicon","segments":[{"text":"open","role":"root","process":"base","explanation":"Base verb."},{"text":"ed","role":"suffix","process":"inflection","explanation":"Marks past or participial form."}]},"chunk_id":1,"chunk_iob":"B-VP","entity_id":null},{"id":3,"text":"a","start":29,"end":30,"sentence_id":0,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"a","stem":"a","pos":"DET","tag":"DT","morphology":{"Definite":"Ind","PronType":"Art"},"decomposition":null,"chunk_id":2,"chunk_iob":"B-NP","entity_id":null},{"id":4,"text":"new","start":31,"end":34,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"new","stem":"new","pos":"ADJ","tag":"JJ","morphology":{"Degree":"Pos"},"decomposition":null,"chunk_id":2,"chunk_iob":"I-NP","entity_id":null},{"id":5,"text":"research","start":35,"end":43,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"research","stem":"research","pos":"NOUN","tag":"NN","morphology":{"Number":"Sing"},"decomposition":null,"chunk_id":2,"chunk_iob":"I-NP","entity_id":null},{"id":6,"text":"center","start":44,"end":50,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"center","stem":"center","pos":"NOUN","tag":"NN","morphology":{"Number":"Sing"},"decomposition":null,"chunk_id":2,"chunk_iob":"I-NP","entity_id":null},{"id":7,"text":"in","start":51,"end":53,"sentence_id":0,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"in","stem":"in","pos":"ADP","tag":"IN","morphology":{},"decomposition":null,"chunk_id":3,"chunk_iob":"B-PP","entity_id":null},{"id":8,"text":"Singapore","start":54,"end":63,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"Singapore","stem":"singapor","pos":"PROPN","tag":"NNP","morphology":{"Number":"Sing"},"decomposition":null,"chunk_id":3,"chunk_iob":"I-PP","entity_id":1},{"id":9,"text":"on","start":64,"end":66,"sentence_id":0,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"on","stem":"on","pos":"ADP","tag":"IN","morphology":{},"decomposition":null,"chunk_id":4,"chunk_iob":"B-PP","entity_id":null},{"id":10,"text":"Monday","start":67,"end":73,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"Monday","stem":"monday","pos":"PROPN","tag":"NNP","morphology":{"Number":"Sing"},"decomposition":null,"chunk_id":4,"chunk_iob":"I-PP","entity_id":2},{"id":11,"text":".","start":73,"end":74,"sentence_id":0,"kind":"punctuation","is_stop_default":false,"is_stop_effective":false,"lemma":".","stem":null,"pos":"PUNCT","tag":".","morphology":{"PunctType":"Peri"},"decomposition":null,"chunk_id":null,"chunk_iob":"O","entity_id":null}],"sentences":[{"id":0,"start":0,"end":74,"text":"Microsoft researchers opened a new research center in Singapore on Monday.","token_ids":[0,1,2,3,4,5,6,7,8,9,10,11]}],"stopwords":{"retained_token_ids":[0,1,2,4,5,6,8,10],"removed_stopword_token_ids":[3,7,9],"excluded_nonword_token_ids":[11],"filtered_text":"Microsoft researchers opened new research center Singapore Monday","removed_percentage":27.27272727272727},"chunks":[{"id":0,"start":0,"end":21,"text":"Microsoft researchers","token_ids":[0,1],"label":"NP"},{"id":1,"start":22,"end":28,"text":"opened","token_ids":[2],"label":"VP"},{"id":2,"start":29,"end":50,"text":"a new research center","token_ids":[3,4,5,6],"label":"NP"},{"id":3,"start":51,"end":63,"text":"in Singapore","token_ids":[7,8],"label":"PP"},{"id":4,"start":64,"end":73,"text":"on Monday","token_ids":[9,10],"label":"PP"}],"entities":[{"id":0,"start":0,"end":9,"text":"Microsoft","token_ids":[0],"label":"ORG"},{"id":1,"start":54,"end":63,"text":"Singapore","token_ids":[8],"label":"GPE"},{"id":2,"start":67,"end":73,"text":"Monday","token_ids":[10],"label":"DATE"}],"pos_distribution":{"PROPN":3,"NOUN":3,"VERB":1,"DET":1,"ADJ":1,"ADP":2,"PUNCT":1},"entity_distribution":{"ORG":1,"GPE":1,"DATE":1},"chunk_distribution":{"NP":2,"VP":1,"PP":2},"chunk_grammar":"PP: {\u003cIN|TO>\u003cDT|PRP\\$>?\u003cJJ.*>*\u003cNN.*>+}\nNP: {\u003cDT|PRP\\$>?\u003cJJ.*>*\u003cNN.*>+}\nVP: {\u003cMD>?\u003cRB.*>*\u003cVB.*>+\u003cRB.*>*}","warnings":["The English spaCy pipeline can make mistakes in grammatical and entity annotations.","Porter stems can differ from both lemmas and dictionary words.","Morpheme segments come from a limited teaching lexicon.","The chunk grammar produces flat phrase groups and can miss or mislabel phrases.","Removing stopwords can change meaning. Filtered text is a normalized display."]},"context":{"text":"They record the record.","options":{"exclude_nonwords":true,"add_stopwords":[],"keep_stopwords":[]},"metadata":{"model":"en_core_web_sm","model_version":"3.8.0","spacy_version":"3.8.21","nltk_version":"3.9.2","pipeline":["tok2vec","tagger","parser","attribute_ruler","lemmatizer","ner"],"offset_unit":"unicode_code_point"},"stats":{"total_tokens":5,"word_tokens":4,"punctuation_tokens":1,"other_tokens":0,"sentence_count":1,"stopword_count":2,"retained_token_count":2,"excluded_nonword_count":1,"chunk_count":2,"entity_count":0,"unique_entity_count":0},"tokens":[{"id":0,"text":"They","start":0,"end":4,"sentence_id":0,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"they","stem":"they","pos":"PRON","tag":"PRP","morphology":{"Case":"Nom","Number":"Plur","Person":"3","PronType":"Prs"},"decomposition":null,"chunk_id":null,"chunk_iob":"O","entity_id":null},{"id":1,"text":"record","start":5,"end":11,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"record","stem":"record","pos":"VERB","tag":"VBP","morphology":{"Tense":"Pres","VerbForm":"Fin"},"decomposition":null,"chunk_id":0,"chunk_iob":"B-VP","entity_id":null},{"id":2,"text":"the","start":12,"end":15,"sentence_id":0,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"the","stem":"the","pos":"DET","tag":"DT","morphology":{"Definite":"Def","PronType":"Art"},"decomposition":null,"chunk_id":1,"chunk_iob":"B-NP","entity_id":null},{"id":3,"text":"record","start":16,"end":22,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"record","stem":"record","pos":"NOUN","tag":"NN","morphology":{"Number":"Sing"},"decomposition":null,"chunk_id":1,"chunk_iob":"I-NP","entity_id":null},{"id":4,"text":".","start":22,"end":23,"sentence_id":0,"kind":"punctuation","is_stop_default":false,"is_stop_effective":false,"lemma":".","stem":null,"pos":"PUNCT","tag":".","morphology":{"PunctType":"Peri"},"decomposition":null,"chunk_id":null,"chunk_iob":"O","entity_id":null}],"sentences":[{"id":0,"start":0,"end":23,"text":"They record the record.","token_ids":[0,1,2,3,4]}],"stopwords":{"retained_token_ids":[1,3],"removed_stopword_token_ids":[0,2],"excluded_nonword_token_ids":[4],"filtered_text":"record record","removed_percentage":50.0},"chunks":[{"id":0,"start":5,"end":11,"text":"record","token_ids":[1],"label":"VP"},{"id":1,"start":12,"end":22,"text":"the record","token_ids":[2,3],"label":"NP"}],"entities":[],"pos_distribution":{"PRON":1,"VERB":1,"DET":1,"NOUN":1,"PUNCT":1},"entity_distribution":{},"chunk_distribution":{"VP":1,"NP":1},"chunk_grammar":"PP: {\u003cIN|TO>\u003cDT|PRP\\$>?\u003cJJ.*>*\u003cNN.*>+}\nNP: {\u003cDT|PRP\\$>?\u003cJJ.*>*\u003cNN.*>+}\nVP: {\u003cMD>?\u003cRB.*>*\u003cVB.*>+\u003cRB.*>*}","warnings":["The English spaCy pipeline can make mistakes in grammatical and entity annotations.","Porter stems can differ from both lemmas and dictionary words.","Morpheme segments come from a limited teaching lexicon.","The chunk grammar produces flat phrase groups and can miss or mislabel phrases.","Removing stopwords can change meaning. Filtered text is a normalized display."]},"contractions":{"text":"The team's report isn't ready. It arrives tomorrow.","options":{"exclude_nonwords":true,"add_stopwords":[],"keep_stopwords":[]},"metadata":{"model":"en_core_web_sm","model_version":"3.8.0","spacy_version":"3.8.21","nltk_version":"3.9.2","pipeline":["tok2vec","tagger","parser","attribute_ruler","lemmatizer","ner"],"offset_unit":"unicode_code_point"},"stats":{"total_tokens":12,"word_tokens":10,"punctuation_tokens":2,"other_tokens":0,"sentence_count":2,"stopword_count":5,"retained_token_count":5,"excluded_nonword_count":2,"chunk_count":5,"entity_count":1,"unique_entity_count":1},"tokens":[{"id":0,"text":"The","start":0,"end":3,"sentence_id":0,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"the","stem":"the","pos":"DET","tag":"DT","morphology":{"Definite":"Def","PronType":"Art"},"decomposition":null,"chunk_id":0,"chunk_iob":"B-NP","entity_id":null},{"id":1,"text":"team","start":4,"end":8,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"team","stem":"team","pos":"NOUN","tag":"NN","morphology":{"Number":"Sing"},"decomposition":null,"chunk_id":0,"chunk_iob":"I-NP","entity_id":null},{"id":2,"text":"'s","start":8,"end":10,"sentence_id":0,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"'s","stem":null,"pos":"PART","tag":"POS","morphology":{},"decomposition":null,"chunk_id":null,"chunk_iob":"O","entity_id":null},{"id":3,"text":"report","start":11,"end":17,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"report","stem":"report","pos":"NOUN","tag":"NN","morphology":{"Number":"Sing"},"decomposition":null,"chunk_id":1,"chunk_iob":"B-NP","entity_id":null},{"id":4,"text":"is","start":18,"end":20,"sentence_id":0,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"be","stem":"is","pos":"AUX","tag":"VBZ","morphology":{"Mood":"Ind","Number":"Sing","Person":"3","Tense":"Pres","VerbForm":"Fin"},"decomposition":null,"chunk_id":2,"chunk_iob":"B-VP","entity_id":null},{"id":5,"text":"n't","start":20,"end":23,"sentence_id":0,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"not","stem":null,"pos":"PART","tag":"RB","morphology":{"Polarity":"Neg"},"decomposition":null,"chunk_id":2,"chunk_iob":"I-VP","entity_id":null},{"id":6,"text":"ready","start":24,"end":29,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"ready","stem":"readi","pos":"ADJ","tag":"JJ","morphology":{"Degree":"Pos"},"decomposition":null,"chunk_id":null,"chunk_iob":"O","entity_id":null},{"id":7,"text":".","start":29,"end":30,"sentence_id":0,"kind":"punctuation","is_stop_default":false,"is_stop_effective":false,"lemma":".","stem":null,"pos":"PUNCT","tag":".","morphology":{"PunctType":"Peri"},"decomposition":null,"chunk_id":null,"chunk_iob":"O","entity_id":null},{"id":8,"text":"It","start":31,"end":33,"sentence_id":1,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"it","stem":"it","pos":"PRON","tag":"PRP","morphology":{"Case":"Nom","Gender":"Neut","Number":"Sing","Person":"3","PronType":"Prs"},"decomposition":null,"chunk_id":null,"chunk_iob":"O","entity_id":null},{"id":9,"text":"arrives","start":34,"end":41,"sentence_id":1,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"arrive","stem":"arriv","pos":"VERB","tag":"VBZ","morphology":{"Number":"Sing","Person":"3","Tense":"Pres","VerbForm":"Fin"},"decomposition":null,"chunk_id":3,"chunk_iob":"B-VP","entity_id":null},{"id":10,"text":"tomorrow","start":42,"end":50,"sentence_id":1,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"tomorrow","stem":"tomorrow","pos":"NOUN","tag":"NN","morphology":{"Number":"Sing"},"decomposition":null,"chunk_id":4,"chunk_iob":"B-NP","entity_id":0},{"id":11,"text":".","start":50,"end":51,"sentence_id":1,"kind":"punctuation","is_stop_default":false,"is_stop_effective":false,"lemma":".","stem":null,"pos":"PUNCT","tag":".","morphology":{"PunctType":"Peri"},"decomposition":null,"chunk_id":null,"chunk_iob":"O","entity_id":null}],"sentences":[{"id":0,"start":0,"end":30,"text":"The team's report isn't ready.","token_ids":[0,1,2,3,4,5,6,7]},{"id":1,"start":31,"end":51,"text":"It arrives tomorrow.","token_ids":[8,9,10,11]}],"stopwords":{"retained_token_ids":[1,3,6,9,10],"removed_stopword_token_ids":[0,2,4,5,8],"excluded_nonword_token_ids":[7,11],"filtered_text":"team report ready arrives tomorrow","removed_percentage":50.0},"chunks":[{"id":0,"start":0,"end":8,"text":"The team","token_ids":[0,1],"label":"NP"},{"id":1,"start":11,"end":17,"text":"report","token_ids":[3],"label":"NP"},{"id":2,"start":18,"end":23,"text":"isn't","token_ids":[4,5],"label":"VP"},{"id":3,"start":34,"end":41,"text":"arrives","token_ids":[9],"label":"VP"},{"id":4,"start":42,"end":50,"text":"tomorrow","token_ids":[10],"label":"NP"}],"entities":[{"id":0,"start":42,"end":50,"text":"tomorrow","token_ids":[10],"label":"DATE"}],"pos_distribution":{"DET":1,"NOUN":3,"PART":2,"AUX":1,"ADJ":1,"PUNCT":2,"PRON":1,"VERB":1},"entity_distribution":{"DATE":1},"chunk_distribution":{"NP":3,"VP":2},"chunk_grammar":"PP: {\u003cIN|TO>\u003cDT|PRP\\$>?\u003cJJ.*>*\u003cNN.*>+}\nNP: {\u003cDT|PRP\\$>?\u003cJJ.*>*\u003cNN.*>+}\nVP: {\u003cMD>?\u003cRB.*>*\u003cVB.*>+\u003cRB.*>*}","warnings":["The English spaCy pipeline can make mistakes in grammatical and entity annotations.","Porter stems can differ from both lemmas and dictionary words.","Morpheme segments come from a limited teaching lexicon.","The chunk grammar produces flat phrase groups and can miss or mislabel phrases.","Removing stopwords can change meaning. Filtered text is a normalized display."]},"negation":{"text":"The company did not approve the plan.","options":{"exclude_nonwords":true,"add_stopwords":[],"keep_stopwords":[]},"metadata":{"model":"en_core_web_sm","model_version":"3.8.0","spacy_version":"3.8.21","nltk_version":"3.9.2","pipeline":["tok2vec","tagger","parser","attribute_ruler","lemmatizer","ner"],"offset_unit":"unicode_code_point"},"stats":{"total_tokens":8,"word_tokens":7,"punctuation_tokens":1,"other_tokens":0,"sentence_count":1,"stopword_count":4,"retained_token_count":3,"excluded_nonword_count":1,"chunk_count":4,"entity_count":0,"unique_entity_count":0},"tokens":[{"id":0,"text":"The","start":0,"end":3,"sentence_id":0,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"the","stem":"the","pos":"DET","tag":"DT","morphology":{"Definite":"Def","PronType":"Art"},"decomposition":null,"chunk_id":0,"chunk_iob":"B-NP","entity_id":null},{"id":1,"text":"company","start":4,"end":11,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"company","stem":"compani","pos":"NOUN","tag":"NN","morphology":{"Number":"Sing"},"decomposition":null,"chunk_id":0,"chunk_iob":"I-NP","entity_id":null},{"id":2,"text":"did","start":12,"end":15,"sentence_id":0,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"do","stem":"did","pos":"AUX","tag":"VBD","morphology":{"Tense":"Past","VerbForm":"Fin"},"decomposition":null,"chunk_id":1,"chunk_iob":"B-VP","entity_id":null},{"id":3,"text":"not","start":16,"end":19,"sentence_id":0,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"not","stem":"not","pos":"PART","tag":"RB","morphology":{"Polarity":"Neg"},"decomposition":null,"chunk_id":1,"chunk_iob":"I-VP","entity_id":null},{"id":4,"text":"approve","start":20,"end":27,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"approve","stem":"approv","pos":"VERB","tag":"VB","morphology":{"VerbForm":"Inf"},"decomposition":null,"chunk_id":2,"chunk_iob":"B-VP","entity_id":null},{"id":5,"text":"the","start":28,"end":31,"sentence_id":0,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"the","stem":"the","pos":"DET","tag":"DT","morphology":{"Definite":"Def","PronType":"Art"},"decomposition":null,"chunk_id":3,"chunk_iob":"B-NP","entity_id":null},{"id":6,"text":"plan","start":32,"end":36,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"plan","stem":"plan","pos":"NOUN","tag":"NN","morphology":{"Number":"Sing"},"decomposition":null,"chunk_id":3,"chunk_iob":"I-NP","entity_id":null},{"id":7,"text":".","start":36,"end":37,"sentence_id":0,"kind":"punctuation","is_stop_default":false,"is_stop_effective":false,"lemma":".","stem":null,"pos":"PUNCT","tag":".","morphology":{"PunctType":"Peri"},"decomposition":null,"chunk_id":null,"chunk_iob":"O","entity_id":null}],"sentences":[{"id":0,"start":0,"end":37,"text":"The company did not approve the plan.","token_ids":[0,1,2,3,4,5,6,7]}],"stopwords":{"retained_token_ids":[1,4,6],"removed_stopword_token_ids":[0,2,3,5],"excluded_nonword_token_ids":[7],"filtered_text":"company approve plan","removed_percentage":57.14285714285714},"chunks":[{"id":0,"start":0,"end":11,"text":"The company","token_ids":[0,1],"label":"NP"},{"id":1,"start":12,"end":19,"text":"did not","token_ids":[2,3],"label":"VP"},{"id":2,"start":20,"end":27,"text":"approve","token_ids":[4],"label":"VP"},{"id":3,"start":28,"end":36,"text":"the plan","token_ids":[5,6],"label":"NP"}],"entities":[],"pos_distribution":{"DET":2,"NOUN":2,"AUX":1,"PART":1,"VERB":1,"PUNCT":1},"entity_distribution":{},"chunk_distribution":{"NP":2,"VP":2},"chunk_grammar":"PP: {\u003cIN|TO>\u003cDT|PRP\\$>?\u003cJJ.*>*\u003cNN.*>+}\nNP: {\u003cDT|PRP\\$>?\u003cJJ.*>*\u003cNN.*>+}\nVP: {\u003cMD>?\u003cRB.*>*\u003cVB.*>+\u003cRB.*>*}","warnings":["The English spaCy pipeline can make mistakes in grammatical and entity annotations.","Porter stems can differ from both lemmas and dictionary words.","Morpheme segments come from a limited teaching lexicon.","The chunk grammar produces flat phrase groups and can miss or mislabel phrases.","Removing stopwords can change meaning. Filtered text is a normalized display."]},"irregular":{"text":"The researchers reopened the center. The children went home.","options":{"exclude_nonwords":true,"add_stopwords":[],"keep_stopwords":[]},"metadata":{"model":"en_core_web_sm","model_version":"3.8.0","spacy_version":"3.8.21","nltk_version":"3.9.2","pipeline":["tok2vec","tagger","parser","attribute_ruler","lemmatizer","ner"],"offset_unit":"unicode_code_point"},"stats":{"total_tokens":11,"word_tokens":9,"punctuation_tokens":2,"other_tokens":0,"sentence_count":2,"stopword_count":3,"retained_token_count":6,"excluded_nonword_count":2,"chunk_count":5,"entity_count":0,"unique_entity_count":0},"tokens":[{"id":0,"text":"The","start":0,"end":3,"sentence_id":0,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"the","stem":"the","pos":"DET","tag":"DT","morphology":{"Definite":"Def","PronType":"Art"},"decomposition":null,"chunk_id":0,"chunk_iob":"B-NP","entity_id":null},{"id":1,"text":"researchers","start":4,"end":15,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"researcher","stem":"research","pos":"NOUN","tag":"NNS","morphology":{"Number":"Plur"},"decomposition":{"source":"teaching_lexicon","segments":[{"text":"research","role":"root","process":"base","explanation":"Base word."},{"text":"er","role":"suffix","process":"derivation","explanation":"Forms an agent noun."},{"text":"s","role":"suffix","process":"inflection","explanation":"Marks plural number."}]},"chunk_id":0,"chunk_iob":"I-NP","entity_id":null},{"id":2,"text":"reopened","start":16,"end":24,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"reopen","stem":"reopen","pos":"VERB","tag":"VBD","morphology":{"Tense":"Past","VerbForm":"Fin"},"decomposition":{"source":"teaching_lexicon","segments":[{"text":"re","role":"prefix","process":"derivation","explanation":"Adds the meaning 'again'."},{"text":"open","role":"root","process":"base","explanation":"Base verb."},{"text":"ed","role":"suffix","process":"inflection","explanation":"Marks past or participial form."}]},"chunk_id":1,"chunk_iob":"B-VP","entity_id":null},{"id":3,"text":"the","start":25,"end":28,"sentence_id":0,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"the","stem":"the","pos":"DET","tag":"DT","morphology":{"Definite":"Def","PronType":"Art"},"decomposition":null,"chunk_id":2,"chunk_iob":"B-NP","entity_id":null},{"id":4,"text":"center","start":29,"end":35,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"center","stem":"center","pos":"NOUN","tag":"NN","morphology":{"Number":"Sing"},"decomposition":null,"chunk_id":2,"chunk_iob":"I-NP","entity_id":null},{"id":5,"text":".","start":35,"end":36,"sentence_id":0,"kind":"punctuation","is_stop_default":false,"is_stop_effective":false,"lemma":".","stem":null,"pos":"PUNCT","tag":".","morphology":{"PunctType":"Peri"},"decomposition":null,"chunk_id":null,"chunk_iob":"O","entity_id":null},{"id":6,"text":"The","start":37,"end":40,"sentence_id":1,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"the","stem":"the","pos":"DET","tag":"DT","morphology":{"Definite":"Def","PronType":"Art"},"decomposition":null,"chunk_id":3,"chunk_iob":"B-NP","entity_id":null},{"id":7,"text":"children","start":41,"end":49,"sentence_id":1,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"child","stem":"children","pos":"NOUN","tag":"NNS","morphology":{"Number":"Plur"},"decomposition":null,"chunk_id":3,"chunk_iob":"I-NP","entity_id":null},{"id":8,"text":"went","start":50,"end":54,"sentence_id":1,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"go","stem":"went","pos":"VERB","tag":"VBD","morphology":{"Tense":"Past","VerbForm":"Fin"},"decomposition":null,"chunk_id":4,"chunk_iob":"B-VP","entity_id":null},{"id":9,"text":"home","start":55,"end":59,"sentence_id":1,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"home","stem":"home","pos":"ADV","tag":"RB","morphology":{},"decomposition":null,"chunk_id":4,"chunk_iob":"I-VP","entity_id":null},{"id":10,"text":".","start":59,"end":60,"sentence_id":1,"kind":"punctuation","is_stop_default":false,"is_stop_effective":false,"lemma":".","stem":null,"pos":"PUNCT","tag":".","morphology":{"PunctType":"Peri"},"decomposition":null,"chunk_id":null,"chunk_iob":"O","entity_id":null}],"sentences":[{"id":0,"start":0,"end":36,"text":"The researchers reopened the center.","token_ids":[0,1,2,3,4,5]},{"id":1,"start":37,"end":60,"text":"The children went home.","token_ids":[6,7,8,9,10]}],"stopwords":{"retained_token_ids":[1,2,4,7,8,9],"removed_stopword_token_ids":[0,3,6],"excluded_nonword_token_ids":[5,10],"filtered_text":"researchers reopened center children went home","removed_percentage":33.33333333333333},"chunks":[{"id":0,"start":0,"end":15,"text":"The researchers","token_ids":[0,1],"label":"NP"},{"id":1,"start":16,"end":24,"text":"reopened","token_ids":[2],"label":"VP"},{"id":2,"start":25,"end":35,"text":"the center","token_ids":[3,4],"label":"NP"},{"id":3,"start":37,"end":49,"text":"The children","token_ids":[6,7],"label":"NP"},{"id":4,"start":50,"end":59,"text":"went home","token_ids":[8,9],"label":"VP"}],"entities":[],"pos_distribution":{"DET":3,"NOUN":3,"VERB":2,"PUNCT":2,"ADV":1},"entity_distribution":{},"chunk_distribution":{"NP":3,"VP":2},"chunk_grammar":"PP: {\u003cIN|TO>\u003cDT|PRP\\$>?\u003cJJ.*>*\u003cNN.*>+}\nNP: {\u003cDT|PRP\\$>?\u003cJJ.*>*\u003cNN.*>+}\nVP: {\u003cMD>?\u003cRB.*>*\u003cVB.*>+\u003cRB.*>*}","warnings":["The English spaCy pipeline can make mistakes in grammatical and entity annotations.","Porter stems can differ from both lemmas and dictionary words.","Morpheme segments come from a limited teaching lexicon.","The chunk grammar produces flat phrase groups and can miss or mislabel phrases.","Removing stopwords can change meaning. Filtered text is a normalized display."]},"repeated":{"text":"Apple opened an office in London. Apple hired 50 employees on Monday.","options":{"exclude_nonwords":true,"add_stopwords":[],"keep_stopwords":[]},"metadata":{"model":"en_core_web_sm","model_version":"3.8.0","spacy_version":"3.8.21","nltk_version":"3.9.2","pipeline":["tok2vec","tagger","parser","attribute_ruler","lemmatizer","ner"],"offset_unit":"unicode_code_point"},"stats":{"total_tokens":14,"word_tokens":12,"punctuation_tokens":2,"other_tokens":0,"sentence_count":2,"stopword_count":3,"retained_token_count":9,"excluded_nonword_count":2,"chunk_count":8,"entity_count":5,"unique_entity_count":4},"tokens":[{"id":0,"text":"Apple","start":0,"end":5,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"Apple","stem":"appl","pos":"PROPN","tag":"NNP","morphology":{"Number":"Sing"},"decomposition":null,"chunk_id":0,"chunk_iob":"B-NP","entity_id":0},{"id":1,"text":"opened","start":6,"end":12,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"open","stem":"open","pos":"VERB","tag":"VBD","morphology":{"Tense":"Past","VerbForm":"Fin"},"decomposition":{"source":"teaching_lexicon","segments":[{"text":"open","role":"root","process":"base","explanation":"Base verb."},{"text":"ed","role":"suffix","process":"inflection","explanation":"Marks past or participial form."}]},"chunk_id":1,"chunk_iob":"B-VP","entity_id":null},{"id":2,"text":"an","start":13,"end":15,"sentence_id":0,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"an","stem":"an","pos":"DET","tag":"DT","morphology":{"Definite":"Ind","PronType":"Art"},"decomposition":null,"chunk_id":2,"chunk_iob":"B-NP","entity_id":null},{"id":3,"text":"office","start":16,"end":22,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"office","stem":"offic","pos":"NOUN","tag":"NN","morphology":{"Number":"Sing"},"decomposition":null,"chunk_id":2,"chunk_iob":"I-NP","entity_id":null},{"id":4,"text":"in","start":23,"end":25,"sentence_id":0,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"in","stem":"in","pos":"ADP","tag":"IN","morphology":{},"decomposition":null,"chunk_id":3,"chunk_iob":"B-PP","entity_id":null},{"id":5,"text":"London","start":26,"end":32,"sentence_id":0,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"London","stem":"london","pos":"PROPN","tag":"NNP","morphology":{"Number":"Sing"},"decomposition":null,"chunk_id":3,"chunk_iob":"I-PP","entity_id":1},{"id":6,"text":".","start":32,"end":33,"sentence_id":0,"kind":"punctuation","is_stop_default":false,"is_stop_effective":false,"lemma":".","stem":null,"pos":"PUNCT","tag":".","morphology":{"PunctType":"Peri"},"decomposition":null,"chunk_id":null,"chunk_iob":"O","entity_id":null},{"id":7,"text":"Apple","start":34,"end":39,"sentence_id":1,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"Apple","stem":"appl","pos":"PROPN","tag":"NNP","morphology":{"Number":"Sing"},"decomposition":null,"chunk_id":4,"chunk_iob":"B-NP","entity_id":2},{"id":8,"text":"hired","start":40,"end":45,"sentence_id":1,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"hire","stem":"hire","pos":"VERB","tag":"VBD","morphology":{"Tense":"Past","VerbForm":"Fin"},"decomposition":null,"chunk_id":5,"chunk_iob":"B-VP","entity_id":null},{"id":9,"text":"50","start":46,"end":48,"sentence_id":1,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"50","stem":null,"pos":"NUM","tag":"CD","morphology":{"NumType":"Card"},"decomposition":null,"chunk_id":null,"chunk_iob":"O","entity_id":3},{"id":10,"text":"employees","start":49,"end":58,"sentence_id":1,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"employee","stem":"employe","pos":"NOUN","tag":"NNS","morphology":{"Number":"Plur"},"decomposition":null,"chunk_id":6,"chunk_iob":"B-NP","entity_id":null},{"id":11,"text":"on","start":59,"end":61,"sentence_id":1,"kind":"word","is_stop_default":true,"is_stop_effective":true,"lemma":"on","stem":"on","pos":"ADP","tag":"IN","morphology":{},"decomposition":null,"chunk_id":7,"chunk_iob":"B-PP","entity_id":null},{"id":12,"text":"Monday","start":62,"end":68,"sentence_id":1,"kind":"word","is_stop_default":false,"is_stop_effective":false,"lemma":"Monday","stem":"monday","pos":"PROPN","tag":"NNP","morphology":{"Number":"Sing"},"decomposition":null,"chunk_id":7,"chunk_iob":"I-PP","entity_id":4},{"id":13,"text":".","start":68,"end":69,"sentence_id":1,"kind":"punctuation","is_stop_default":false,"is_stop_effective":false,"lemma":".","stem":null,"pos":"PUNCT","tag":".","morphology":{"PunctType":"Peri"},"decomposition":null,"chunk_id":null,"chunk_iob":"O","entity_id":null}],"sentences":[{"id":0,"start":0,"end":33,"text":"Apple opened an office in London.","token_ids":[0,1,2,3,4,5,6]},{"id":1,"start":34,"end":69,"text":"Apple hired 50 employees on Monday.","token_ids":[7,8,9,10,11,12,13]}],"stopwords":{"retained_token_ids":[0,1,3,5,7,8,9,10,12],"removed_stopword_token_ids":[2,4,11],"excluded_nonword_token_ids":[6,13],"filtered_text":"Apple opened office London Apple hired 50 employees Monday","removed_percentage":25.0},"chunks":[{"id":0,"start":0,"end":5,"text":"Apple","token_ids":[0],"label":"NP"},{"id":1,"start":6,"end":12,"text":"opened","token_ids":[1],"label":"VP"},{"id":2,"start":13,"end":22,"text":"an office","token_ids":[2,3],"label":"NP"},{"id":3,"start":23,"end":32,"text":"in London","token_ids":[4,5],"label":"PP"},{"id":4,"start":34,"end":39,"text":"Apple","token_ids":[7],"label":"NP"},{"id":5,"start":40,"end":45,"text":"hired","token_ids":[8],"label":"VP"},{"id":6,"start":49,"end":58,"text":"employees","token_ids":[10],"label":"NP"},{"id":7,"start":59,"end":68,"text":"on Monday","token_ids":[11,12],"label":"PP"}],"entities":[{"id":0,"start":0,"end":5,"text":"Apple","token_ids":[0],"label":"ORG"},{"id":1,"start":26,"end":32,"text":"London","token_ids":[5],"label":"GPE"},{"id":2,"start":34,"end":39,"text":"Apple","token_ids":[7],"label":"ORG"},{"id":3,"start":46,"end":48,"text":"50","token_ids":[9],"label":"CARDINAL"},{"id":4,"start":62,"end":68,"text":"Monday","token_ids":[12],"label":"DATE"}],"pos_distribution":{"PROPN":4,"VERB":2,"DET":1,"NOUN":2,"ADP":2,"PUNCT":2,"NUM":1},"entity_distribution":{"ORG":2,"GPE":1,"CARDINAL":1,"DATE":1},"chunk_distribution":{"NP":4,"VP":2,"PP":2},"chunk_grammar":"PP: {\u003cIN|TO>\u003cDT|PRP\\$>?\u003cJJ.*>*\u003cNN.*>+}\nNP: {\u003cDT|PRP\\$>?\u003cJJ.*>*\u003cNN.*>+}\nVP: {\u003cMD>?\u003cRB.*>*\u003cVB.*>+\u003cRB.*>*}","warnings":["The English spaCy pipeline can make mistakes in grammatical and entity annotations.","Porter stems can differ from both lemmas and dictionary words.","Morpheme segments come from a limited teaching lexicon.","The chunk grammar produces flat phrase groups and can miss or mislabel phrases.","Removing stopwords can change meaning. Filtered text is a normalized display."]}}</script>
+  <script>
+    'use strict';
+
+    const $ = (id) => document.getElementById(id);
+    const data = JSON.parse($('sample-data').textContent);
+    const technology = data.technology;
+    const slides = [];
+    const state = {
+      dashboard: 'technology', pipeline: 'request', requestStep: 0, component: 0,
+      tokenSample: 'technology', tokenMode: 'tokens', tokenId: 1,
+      filterSample: 'technology', keep: false, add: false, exclude: true,
+      morphSample: 'technology', morphId: 1, posSample: 'technology', posFilter: 'all',
+      chunkView: 'phrases', chunkId: 0, nerSample: 'technology', entityFilter: 'all',
+      overlay: false, inspectId: 8, lifecycle: 'draft',
+    };
+
+    const labels = {
+      ORG: 'Organization', GPE: 'Geopolitical entity', DATE: 'Date expression',
+      CARDINAL: 'Cardinal number', NP: 'Noun phrase', VP: 'Verb phrase', PP: 'Prepositional phrase',
+    };
+    const wordFeatures = (token) => Object.entries(token.morphology).map(([key, value]) => `${key}=${value}`);
+    const offset = ({start, end}) => `[${start}, ${end})`;
+    const number = (value) => String(value).padStart(2, '0');
+    const sample = (key) => data[key];
+    const byId = (items, id) => items.find((item) => item.id === id);
+
+    function element(tag, props = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [name, value] of Object.entries(props)) {
+        if (value == null) continue;
+        if (name === 'class') node.className = value;
+        else if (name.startsWith('on')) node.addEventListener(name.slice(2), value);
+        else node.setAttribute(name, value);
+      }
+      for (const child of children.flat(Infinity)) {
+        if (child == null) continue;
+        node.append(child instanceof Node ? child : String(child));
+      }
+      return node;
+    }
+
+    const div = (className, ...children) => element('div', {class: className}, ...children);
+    const paragraph = (text, className) => element('p', {class: className}, text);
+    const code = (text) => element('code', {class: 'tag'}, text);
+    const sectionHeading = (text) => element('h2', {class: 'subhead'}, text);
+    const panel = (title, ...contents) => element('section', {class: 'panel'}, title && sectionHeading(title), ...contents);
+    const controls = (name, ...buttons) => element('div', {class: 'controls', role: 'group', 'aria-label': name}, ...buttons);
+
+    function choice(label, key, selected, action, className = 'chip', disabled = false) {
+      return element('button', {
+        type: 'button', class: className, 'data-key': key, 'aria-pressed': String(selected),
+        disabled: disabled ? '' : null, onclick: action,
+      }, label);
+    }
+
+    function choose(field, value, edits = {}, announcement) {
+      Object.assign(state, edits, {[field]: value});
+      update(announcement);
+    }
+
+    function options(field, choices, name) {
+      return controls(name, choices.map(([value, label, edits]) =>
+        choice(label, `${field}:${value}`, state[field] === value, () => choose(field, value, edits), 'tab')));
+    }
+
+    function slideLink(id, label, className = 'action') {
+      return element('a', {href: `#${id}`, 'data-slide': id, class: className}, label);
+    }
+
+    function callout(title, text, tone = '') {
+      return div(`message ${tone}`, element('strong', {}, title), paragraph(text));
+    }
+
+    function fields(entries) {
+      return element('dl', {class: 'rows'}, entries.map(([key, value]) => div('field', element('dt', {}, key), element('dd', {}, value))));
+    }
+
+    function metricCards(entries, smaller = false) {
+      return div(`metrics${smaller ? ' small' : ''}`, entries.map(([label, value]) => div('metric', element('b', {}, value), element('span', {}, label))));
+    }
+
+    function table(headers, rows, label) {
+      return div('table-wrap', element('table', {'aria-label': label},
+        element('thead', {}, element('tr', {}, headers.map((name) => element('th', {scope: 'col'}, name)))),
+        element('tbody', {}, rows.map((row) => element('tr', {}, row.map((cell) => element('td', {}, cell)))))));
+    }
+
+    function pairedTable(headers, rows, label) {
+      if (rows.length <= 7) return table(headers, rows, label);
+      const midpoint = Math.ceil(rows.length / 2);
+      return div('table-pair', table(headers, rows.slice(0, midpoint), `${label}, first half`),
+        table(headers, rows.slice(midpoint), `${label}, second half`));
+    }
+
+    function tokenButtons(tokens, selected, callback, groupName = 'Select a token') {
+      return element('div', {class: 'token-list', role: 'group', 'aria-label': groupName}, tokens.map((token) =>
+        choice([token.text, element('span', {class: 'mono'}, `#${token.id}`)], `token:${token.id}`, token.id === selected,
+          () => callback(token.id), `token ${token.kind}`)));
+    }
+
+    function annotated(text, spans, style, showLabels = false) {
+      const box = element('p', {class: 'annotation'});
+      const points = Array.from(text);
+      let end = 0;
+      for (const span of spans) {
+        const tone = style(span);
+        const brackets = tone === 'chunk' && showLabels;
+        box.append(points.slice(end, span.start).join(''), element('mark', {class: tone},
+          brackets ? '[' : null, points.slice(span.start, span.end).join(''), brackets ? ']' : null,
+          showLabels && span.label ? element('small', {}, span.label) : null));
+        end = span.end;
+      }
+      box.append(points.slice(end).join(''));
+      return box;
+    }
+
+    function addSlide(id, title, chapter, eyebrow, lede, slot, notes, render) {
+      slides.push({id, title, chapter, eyebrow, lede, slot, notes, render});
+    }
+
+    addSlide('intro', 'NewsLens', 'Introduction', 'English-language NLP', '', 'MSP · 0:00–1:00', [
+      'Introduce NewsLens as a local classroom tool for exploring English news-style text. The Technology sentence is fictional.',
+      'Start at the dashboard, then use the Pipeline slide to explain how the same analysis reaches every module.',
+    ], () => {
+      const points = Array.from(technology.text);
+      const article = element('blockquote', {});
+      let end = 0;
+      for (const entity of technology.entities) {
+        article.append(points.slice(end, entity.start).join(''), element('mark', {}, entity.text));
+        end = entity.end;
+      }
+      article.append(points.slice(end).join(''));
+      return div('hero', div('hero-copy',
+        paragraph('Computational linguistics project', 'eyebrow'),
+        element('h1', {id: 'slide-heading', tabindex: '-1'}, 'NewsLens', element('span', {}, 'One sentence, six views')),
+        paragraph('Follow an English news sentence from the dashboard through the NLP pipeline. Then click into the tokens, phrases, and entity spans it produces.', 'lede'),
+        controls('Start exploring', slideLink('dashboard', 'Start walkthrough →'), slideLink('pipeline', 'Explore the pipeline', 'action secondary'))),
+      div('hero-art', paragraph('Fictional Technology sample', 'eyebrow'), article,
+        div('sample-key', technology.entities.map((entity) => element('button', {
+          type: 'button', onclick: () => { state.entityFilter = entity.label; state.nerSample = 'technology'; state.overlay = false; go('ner'); },
+        }, code(entity.label), entity.text))),
+        div('hero-facts', element('span', {}, `${technology.stats.total_tokens} tokens`),
+          element('span', {}, `${technology.stats.chunk_count} phrase chunks`), element('span', {}, `${technology.stats.entity_count} entity mentions`))));
+    });
+
+    addSlide('dashboard', 'Dashboard', 'Introduction', 'Input and output',
+      'Choose a recorded sample to see the same counters the app displays after Analyze.', 'MSP · 0:00–1:00', [
+        'In the live app, select Technology under Fictional sample and click Analyze. Point to 12 tokens, 11 word tokens, 1 sentence, 3 stopwords, 5 chunks, and 3 entity spans.',
+        'This deck stores verified sample output so the slides can run offline. Present the Technology sample through the following modules.',
+      ], () => {
+      const active = data.samples.find(({id}) => id === state.dashboard);
+      const stats = active.stats;
+      return div('stack', options('dashboard', data.samples.map(({id, category}) => [id, category]), 'Fictional samples'),
+        panel(active.title, paragraph(active.text, 'article')),
+        metricCards([['Tokens', stats.total_tokens], ['Word tokens', stats.word_tokens], ['Sentences', stats.sentence_count],
+          ['Stopwords', stats.stopword_count], ['Chunks', stats.chunk_count], ['Entity spans', stats.entity_count]]),
+        callout('What Analyze sends', 'The browser sends the original article and filter options to the local FastAPI backend. The returned annotations and counts power all six views. The following slides use the Technology sample.'));
+    });
+
+    const requestStages = [
+      ['Browser', 'Sample or pasted text', 'Choose a fictional sample or paste an English article. Analyze sends the original text and filter options. The Vite proxy forwards /api to the local FastAPI backend.', 'POST /api/analyze · JSON { text, options }'],
+      ['FastAPI', 'Validate the request', 'Pydantic accepts 1–10,000 Unicode code points and rejects whitespace-only input. It validates the filter options and preserves the original article.', 'Invalid input → 422 VALIDATION_ERROR'],
+      ['spaCy Doc', 'Analyze the original once', 'FastAPI loads the local model during startup. Each request runs it once on the original text, then the app prepares aligned tokens, sentence spans, tags, chunks, entities and the independent stopword view.', 'Missing model → 503 MODEL_UNAVAILABLE'],
+      ['Shared result', 'Store and render', 'The API returns one typed response with the original article, stable token IDs, spans, counts, and metadata. React stores it in memory and shares it across the module pages.', 'text · tokens · sentences · stopwords · chunks · entities · stats · metadata'],
+    ];
+    const modelNotes = [
+      'Builds token representations used by components in the installed model.',
+      'Predicts fine-grained English part-of-speech tags such as NNS and VBD.',
+      'Predicts dependencies and sentence boundaries. NewsLens exports the sentence spans.',
+      'Applies token attribute rules, including mappings used for POS and grammatical features.',
+      'Supplies the dictionary-style lemma in context.',
+      'Predicts entity spans and labels in the original article.',
+    ];
+
+    function branchMap() {
+      const branches = [
+        [['tokens', 'Tokenization', 'Token and sentence spans'], ['stopwords', 'Stopword Removal', 'Independent filtered view']],
+        [['morphology', 'Morphology', 'Lemma, features and Porter stem']],
+        [['pos', 'POS Tagging', 'Coarse and fine tags'], ['chunking', 'Chunking', 'Uses the fine tags']],
+        [['ner', 'Named Entities', 'Model-predicted spans']],
+      ];
+      return div('stack', div('branch-flow', div('branch-root', 'One spaCy document'), div('branch-stem'),
+        div('branch-grid', branches.map((branch) => div('branch', branch.map(([id, title, method], index) => [
+          index ? element('span', {class: 'down', 'aria-hidden': 'true'}, '↓') : null,
+          slideLink(id, [title, element('span', {}, method)], ''),
+        ]))))), callout('Two derived paths', 'The stopword branch ends in its own filtered view. The chunking branch reads the fine POS tags, and the other modules use annotations from the original article.'));
+    }
+
+    addSlide('pipeline', 'How the project works', 'Introduction', 'NLP pipeline',
+      'Trace a request, inspect how the six views share data, or step through the installed spaCy order.', 'MSP · Overview / All · recap', [
+        'Walk through Browser → FastAPI → spaCy Doc → Shared result. The backend loads the model once during startup and analyzes the original once per request.',
+        'Open Module branches. Point to the independent stopword path and the fine POS dependency for chunks. In spaCy order, explain that the tokenizer creates the Doc before the listed components run.',
+      ], () => {
+      let content;
+      if (state.pipeline === 'request') {
+        const step = requestStages[state.requestStep];
+        content = div('stack', div('flow-line', requestStages.map(([label, sub], index) => [
+          index ? element('span', {class: 'flow-arrow', 'aria-hidden': 'true'}, '→') : null,
+          choice([element('b', {}, label), element('span', {}, sub)], `request:${index}`, state.requestStep === index,
+            () => choose('requestStep', index, {}, label), 'node'),
+        ])), panel(step[1], paragraph(step[2]), paragraph(step[3], 'signature')),
+        controls('Advance the request', element('button', {type: 'button', class: 'action secondary', 'data-key': 'next-step',
+          onclick: () => choose('requestStep', (state.requestStep + 1) % requestStages.length),
+        }, state.requestStep === requestStages.length - 1 ? 'Replay request ↻' : 'Next step →')));
+      } else if (state.pipeline === 'branches') {
+        content = branchMap();
+      } else {
+        const {pipeline, model, model_version} = technology.metadata;
+        content = div('stack', panel(`${model} ${model_version}`, paragraph('The English tokenizer builds the Doc before these components run.'),
+          element('ol', {class: 'component-chain', 'aria-label': 'Installed spaCy component order'}, pipeline.map((item, index) =>
+            element('li', {}, choice(item, `component:${index}`, state.component === index, () => choose('component', index))))),
+          callout(pipeline[state.component], modelNotes[state.component])),
+        paragraph('Porter stemming, the teaching lexicon and the NLTK flat chunker are NewsLens logic built around the spaCy document.', 'muted note-copy'));
+      }
+      return div('stack', options('pipeline', [['request', 'Request flow'], ['branches', 'Module branches'], ['spacy', 'spaCy order']], 'Pipeline views'), content);
+    });
+
+    addSlide('tokens', 'Tokenization', 'Six NLP modules', 'Module 1 · Boundaries',
+      'The English tokenizer finds tokens. The model supplies sentence boundaries. NewsLens assigns IDs and preserves positions in the original text.', 'MSP · 1:00–2:00', [
+        'Select researchers to show ID 1 and [10, 21). Then select the period to show why splitting on spaces would miss a token boundary.',
+        'Switch to Sentences. The offsets count Unicode code points and exclude the end position. Switch to the contractions example to show two sentences.',
+      ], () => {
+      const result = sample(state.tokenSample);
+      const token = byId(result.tokens, state.tokenId);
+      const body = state.tokenMode === 'tokens'
+        ? div('token-matrix', tokenButtons(result.tokens, token.id, (id) => choose('tokenId', id)),
+          annotated(result.text, [token], () => 'chunk'))
+        : table(['Sentence ID', 'Original span', 'Offsets', 'Tokens'], result.sentences.map((item) =>
+          [item.id, item.text, code(offset(item)), item.token_ids.length]), 'Sentence boundaries');
+      const detail = state.tokenMode === 'tokens'
+        ? panel(token.text, fields([['Token ID', token.id], ['Type', token.kind], ['Offsets', code(offset(token))], ['Sentence ID', token.sentence_id]]))
+        : panel('Sentence membership', paragraph(`${result.sentences.length} sentence span${result.sentences.length === 1 ? '' : 's'} share the same ${result.tokens.length} exported tokens.`));
+      return div('stack', options('tokenSample', [['technology', 'Technology', {tokenId: 1}], ['contractions', 'Contractions example', {tokenId: 1}]], 'Tokenization examples'),
+        options('tokenMode', [['tokens', 'Tokens'], ['sentences', 'Sentences']], 'Boundary views'),
+        div('split', panel(state.tokenMode === 'tokens' ? 'Select an occurrence' : 'Sentence spans', body), detail),
+        callout('Half-open Unicode offsets', 'The start position is included and the end is excluded. Whitespace stays visible in the original text. A word token contains at least one Unicode letter or number.'));
+    });
+
+    function filterDemo(result) {
+      const keep = state.keep ? state.filterSample === 'technology' ? 'on' : 'not' : null;
+      const add = state.add && state.filterSample === 'technology' ? 'center' : null;
+      const removed = result.tokens.filter((token) => token.kind === 'word' && token.text.toLowerCase() !== keep &&
+        (token.is_stop_default || token.text.toLowerCase() === add));
+      const excluded = result.tokens.filter((token) => state.exclude && token.kind !== 'word');
+      const hidden = new Set([...removed, ...excluded].map(({id}) => id));
+      const retained = result.tokens.filter(({id}) => !hidden.has(id));
+      const percent = (result.stats.word_tokens ? removed.length / result.stats.word_tokens * 100 : 0).toFixed(2);
+      return {removed, excluded, retained, percent};
+    }
+
+    addSlide('stopwords', 'Stopword Removal', 'Six NLP modules', 'Module 2 · Independent filter',
+      'Start with spaCy’s stopword flags, apply Add and Keep, then join the retained token texts with spaces.', 'MSP · 2:00–4:00', [
+        'The defaults remove a, in, and on. Three divided by 11 is 27.27%. The period is excluded separately.',
+        'Click Keep on to bring it back, then switch to the negation example if asked why context matters. The live app sends the original text when Apply filters is clicked.',
+      ], () => {
+      const result = sample(state.filterSample);
+      const isTechnology = state.filterSample === 'technology';
+      const {removed, excluded, retained, percent} = filterDemo(result);
+      const removedIds = new Set(removed.map(({id}) => id));
+      const marked = [...removed, ...excluded].sort((a, b) => a.start - b.start);
+      const toggle = (field, label, disabled) => choice(label, field, state[field], () => {
+        state[field] = !state[field];
+        const current = filterDemo(result);
+        update(`${current.removed.length} stopwords removed. ${current.retained.length} tokens retained.`);
+      }, 'chip', disabled);
+      return div('stack', options('filterSample', [['technology', 'Technology', {keep: false, add: false, exclude: true}],
+        ['negation', 'Negation example', {keep: false, add: false, exclude: true}]], 'Filtering examples'),
+        controls('Filter settings', toggle('keep', isTechnology ? 'Keep on' : 'Keep not'),
+          isTechnology ? toggle('add', 'Add center') : null, toggle('exclude', 'Exclude punctuation and symbols')),
+        div('split', panel('Original article', annotated(result.text, marked, (token) => removedIds.has(token.id) ? 'removed' : 'excluded')),
+          panel('Filtered view', paragraph(retained.map(({text}) => text).join(' ') || 'No tokens remain.', 'annotation'))),
+        metricCards([['Removed / word tokens', `${removed.length} / ${result.stats.word_tokens}`], ['Share of word tokens', `${percent}%`],
+          ['Excluded nonwords', excluded.length], ['Retained tokens', retained.length]], true),
+        callout('The original still drives the analysis', `Removed stopwords: ${removed.map(({text}) => text).join(', ') || 'none'}. Keep takes precedence over Add and the defaults. Filtering can remove meaning, as the negation example shows.`, 'warm'));
+    });
+
+    addSlide('morphology', 'Morphological Analysis', 'Six NLP modules', 'Module 3 · Word forms',
+      'Compare the lemma, the Porter stem, grammatical features, and any matching teaching segments.', 'NPM · 4:00–6:00', [
+        'In researchers, -er derives an agent noun and -s marks the plural. Show opened next. Past tense and finite verb form come from the model. The -ed segment comes from the lexicon.',
+        'Select Singapore to show how a stem can be a nonword, or use the irregular example to compare went → go with its Porter stem went.',
+      ], () => {
+      const result = sample(state.morphSample);
+      const ids = state.morphSample === 'technology' ? [1, 2, 8] : [1, 2, 7, 8];
+      const token = byId(result.tokens, state.morphId);
+      const segments = token.decomposition?.segments;
+      return div('stack', options('morphSample', [['technology', 'Technology', {morphId: 1}], ['irregular', 'Irregular forms', {morphId: 8}]], 'Word form examples'),
+        tokenButtons(ids.map((id) => byId(result.tokens, id)), token.id, (id) => choose('morphId', id), 'Select a word form'),
+        div('split', panel(token.text, fields([['spaCy lemma', code(token.lemma ?? 'Unavailable')], ['Porter stem', code(token.stem ?? 'Unavailable')],
+          ['Grammatical features', wordFeatures(token).join(' · ') || 'Unavailable']])),
+        panel('Teaching segments', segments ? div('morphemes', segments.map((segment) => element('div', {
+          class: 'morpheme', 'data-process': segment.process,
+        }, code(segment.text), element('small', {}, `${segment.role} · ${segment.process}`)))) : paragraph('Unavailable for this word and POS.'),
+        segments?.map(({text, explanation}) => paragraph(`${text} — ${explanation}`, 'muted')))),
+        callout('Three methods appear on the same screen', 'spaCy supplies lemma and features. NLTK’s Porter stemmer normalizes alphabetic tokens for tasks such as search. Teaching segments come from a small lexicon keyed by spelling and coarse POS.'));
+    });
+
+    addSlide('pos', 'POS Tagging', 'Six NLP modules', 'Module 4 · Grammatical categories',
+      'A coarse tag gives the grammatical category. A fine tag adds details such as plurality or past tense.', 'AMZ · 6:00–8:00', [
+        'Show researchers as NOUN / NNS and opened as VERB / VBD. Select NOUN and show how the distribution still represents all exported tokens.',
+        'Use the Context example if there is time. The first record is a verb and the second is a noun. Hand off the fine tags to the chunker.',
+      ], () => {
+      const result = sample(state.posSample);
+      const distribution = Object.entries(result.pos_distribution);
+      const filter = element('select', {'aria-label': 'Filter by coarse tag', 'data-key': 'pos-select',
+        onchange: (event) => choose('posFilter', event.target.value)},
+        [['all', 'All POS tags'], ...distribution.map(([tag]) => [tag, tag])].map(([value, label]) =>
+          element('option', {value, selected: value === state.posFilter ? '' : null}, label)));
+      const tokens = result.tokens.filter(({pos}) => state.posFilter === 'all' || state.posFilter === pos);
+      const maximum = Math.max(...distribution.map(([, count]) => count));
+      return div('stack', controls('Part-of-speech examples and filter',
+        choice('Technology', 'pos:technology', state.posSample === 'technology', () => choose('posSample', 'technology', {posFilter: 'all'}), 'tab'),
+        choice('Context example', 'pos:context', state.posSample === 'context', () => choose('posSample', 'context', {posFilter: 'all'}), 'tab'), filter),
+        div('split', panel('Tagged tokens', state.posSample === 'context' ? paragraph(result.text, 'annotation') : null,
+          pairedTable(['ID', 'Token', 'Coarse', 'Fine'], tokens.map((token) => [token.id, token.text, code(token.pos), code(token.tag)]), 'Tagged tokens')),
+        div('stack', panel('Coarse tag distribution', div('bar-list', distribution.map(([tag, count]) => div('bar-row', code(tag),
+          element('meter', {min: '0', max: maximum, value: count, 'aria-label': `${tag} count`}, count), element('span', {}, count))))),
+        callout('Where the fine tags go', 'Chunking reads the fine tags in sentence order. For example, a new research center supplies DT JJ NN NN.'))));
+    });
+
+    addSlide('chunking', 'Chunking', 'Six NLP modules', 'Module 5 · Flat phrases',
+      'NLTK RegexpParser reads the model’s fine tags one sentence at a time and returns flat, non-overlapping phrases.', 'SMW · 8:00–10:00', [
+        'Select in Singapore to show why the PP rule runs first. Use Rules to show the PP → NP → VP order.',
+        'In IOB, point to Microsoft → B-NP, researchers → I-NP, and . → O. The boundaries and examples come from the same chunk memberships.',
+      ], () => {
+      const result = technology;
+      const chunk = byId(result.chunks, state.chunkId);
+      let body;
+      if (state.chunkView === 'iob') {
+        body = panel('IOB tags', pairedTable(['ID', 'Token', 'Fine tag', 'IOB'], result.tokens.map((token) =>
+          [token.id, token.text, code(token.tag), code(token.chunk_iob)]), 'IOB tags'));
+      } else if (state.chunkView === 'rules') {
+        body = panel('Rule order  ·  PP → NP → VP', element('pre', {class: 'code-block'}, result.chunk_grammar),
+          paragraph('PP looks for an IN or TO tag followed by a noun-group pattern. Running it first lets in Singapore form one PP. The grammar can misread infinitival to.'));
+      } else {
+        body = div('split', panel('Bracketed phrases', annotated(result.text, result.chunks, () => 'chunk', true),
+          div('item-list', result.chunks.map((item) => choice([item.text, code(item.label)], `chunk:${item.id}`, item.id === chunk.id,
+            () => choose('chunkId', item.id), 'item-button')))),
+        panel(chunk.text, fields([['Phrase type', `${chunk.label} · ${labels[chunk.label]}`], ['Fine tags', code(chunk.token_ids.map((id) => byId(result.tokens, id).tag).join(' '))],
+          ['Offsets', code(offset(chunk))], ['Token IDs', chunk.token_ids.join(', ')]])));
+      }
+      return div('stack', options('chunkView', [['phrases', 'Phrases'], ['iob', 'IOB tags'], ['rules', 'Rules']], 'Chunk views'), body,
+        callout('B = beginning · I = inside · O = outside', 'The same chunk spans supply the phrase display and the IOB tags. The rules identify shallow phrase groups.'));
+    });
+
+    addSlide('ner', 'Named Entity Recognition', 'Six NLP modules', 'Module 6 · Mention spans',
+      'The local spaCy model predicts exact text spans and labels for organizations, places, dates, and other mentions.', 'TSND · 10:00–12:00', [
+        'Filter by ORG to show the organization. Clear the category filter, then reveal the chunk comparison. Singapore / GPE occupies a smaller span than in Singapore / PP.',
+        'Show repeated mentions if asked. The Apple example has five mentions and four unique label-and-text pairs. Monday is a date expression. Identifying an event date would require additional evidence.',
+      ], () => {
+      const result = sample(state.nerSample);
+      const entities = result.entities.filter(({label}) => state.entityFilter === 'all' || label === state.entityFilter);
+      return div('stack', options('nerSample', [['technology', 'Technology', {entityFilter: 'all', overlay: false}],
+        ['repeated', 'Repeated mentions', {entityFilter: 'all', overlay: false}]], 'Entity examples'),
+        controls('Entity category', [['all', 'All labels'], ...Object.keys(result.entity_distribution).map((tag) => [tag, tag])].map(([tag, label]) =>
+          choice(label, `entity:${tag}`, state.entityFilter === tag, () => choose('entityFilter', tag, {}, `${tag === 'all' ? 'All' : tag} entity mentions`))),
+          choice('Compare chunk layer', 'overlay', state.overlay, () => choose('overlay', !state.overlay))),
+        div('split', div('stack', panel('Entity spans', annotated(result.text, entities, () => 'entity', true)),
+          state.overlay ? panel('Independent chunk spans', annotated(result.text, result.chunks, () => 'chunk', true)) : null),
+        panel(`${result.stats.entity_count} mentions · ${result.stats.unique_entity_count} unique`, table(['Mention', 'Label', 'Offsets'],
+          entities.map((entity) => [entity.text, element('span', {title: labels[entity.label]}, code(entity.label)), code(offset(entity))]), 'Entity mentions'))),
+        callout('Two ways to count', 'Each span is a mention. Unique counting groups spans by label and casefolded text. The model can miss or mislabel mentions.', 'lilac'));
+    });
+
+    addSlide('inspector', 'Word Inspector', 'Six NLP modules', 'Integrated result · Shared token ID',
+      'Select a token and see how the browser joins its six annotations. Singapore is token 8 in the Technology sample.', 'All · 12:00–14:00', [
+        'Select Singapore. Trace token 8 to the PP in Singapore and the separate GPE entity Singapore.',
+        'Try in next. It shares the PP and has no entity. Try the period to show the missing chunk and entity states.',
+      ], () => {
+      const token = byId(technology.tokens, state.inspectId);
+      const chunk = byId(technology.chunks, token.chunk_id);
+      const entity = byId(technology.entities, token.entity_id);
+      const filter = token.is_stop_effective ? 'Removed as a stopword' :
+        technology.stopwords.excluded_nonword_token_ids.includes(token.id) ? 'Excluded nonword' : 'Retained';
+      const boxes = [
+        ['Tokenization', offset(token), `ID ${token.id} · ${token.kind} · sentence ${token.sentence_id + 1}`],
+        ['Stopword Removal', filter, `Default flag: ${token.is_stop_default ? 'yes' : 'no'}. Effective flag: ${token.is_stop_effective ? 'yes' : 'no'}.`],
+        ['Morphology', `Lemma: ${token.lemma ?? 'unavailable'}`, `Stem: ${token.stem ?? 'unavailable'}. ${wordFeatures(token).join(', ') || 'No grammatical features returned.'}`],
+        ['POS Tagging', `${token.pos} / ${token.tag}`, 'Coarse category and fine tag.'],
+        ['Chunking', chunk ? `${token.chunk_iob} · ${chunk.text}` : 'O · No chunk', chunk ? `chunk_id = ${chunk.id} · ${offset(chunk)}` : 'chunk_id = null'],
+        ['Named Entities', entity ? `${entity.label} · ${entity.text}` : 'No entity', entity ? `entity_id = ${entity.id} · ${offset(entity)}` : 'entity_id = null'],
+      ];
+      return div('stack', panel('Select an occurrence', tokenButtons(technology.tokens, token.id, (id) => choose('inspectId', id, {}, `Token ${id} selected`))),
+        div('inspector-grid', boxes.map(([label, title, detail]) => panel(null,
+          paragraph(label, 'detail-label'), element('strong', {}, title), paragraph(detail, 'muted')))),
+        callout('How the lookup works', 'Use the selected token’s ID to find the row. Follow its chunk_id and entity_id to the containing spans when present. IDs distinguish repeated spellings.'));
+    });
+
+    const lifecycle = [
+      ['draft', 'Draft', 'Select or paste text', 'The provider stores draft article text and filter settings. Editing does not analyze automatically.'],
+      ['pending', 'Analyzing', 'Send an explicit request', 'The client starts one active request and blocks duplicate submits. It cancels pending requests when the draft changes or Clear is pressed.'],
+      ['result', 'Result', 'Reuse the finished analysis', 'The completed response is shared across the dashboard and six views. Navigation does not send another analysis request.'],
+      ['stale', 'Edited', 'Mark the old result as stale', 'A draft can differ from its completed result. The UI preserves the earlier analysis and marks it stale. A late response cannot replace a newer state.'],
+      ['clear', 'Cleared', 'Reset the workspace', 'Clear resets the draft, filters, completed analysis, errors, and selected token. The next example starts from an empty workspace.'],
+    ];
+
+    addSlide('state', 'How the app handles state', 'Wrap-up', 'Browser lifecycle',
+      'Step through what happens when someone analyzes, edits, navigates, and clears an article.', 'All · optional Q&A', [
+        'Use this slide for implementation questions. Highlight the shared analysis provider and the difference between a draft and a completed result.',
+        'Explain that Apply filters makes a new request with the original article and revised options. Category filters in the POS and NER pages act on the existing display.',
+      ], () => {
+      const [, , title, detail] = lifecycle.find(([value]) => value === state.lifecycle);
+      return div('stack', options('lifecycle', lifecycle.map(([value, label]) => [value, label]), 'Browser state stages'),
+        panel(title, paragraph(detail, 'lede')),
+        div('split', panel('Local runtime', fields([['Browser', 'React · Vite · React Router'], ['Backend', 'FastAPI · Pydantic'], ['Annotation', `spaCy ${technology.metadata.spacy_version} · NLTK ${technology.metadata.nltk_version}`],
+          ['English model', `${technology.metadata.model} ${technology.metadata.model_version}`]])),
+        panel('If a request fails', paragraph('The UI shows validation, setup, connection, or timeout feedback. The installed model is required for live analysis.'))));
+    });
+
+    addSlide('closing', 'Try a new sentence', 'Wrap-up', 'Classroom demo',
+      'Invite one English sentence from the room. Predict a span or part of speech, then check what NewsLens returns.', 'All · 12:00–14:00', [
+        'In the live app, select Clear on the dashboard, paste the new sentence, and click Analyze. A prepared fallback is “NASA announced a new mission in Florida on Friday.”',
+        'Close by tracing one token from its original boundary to a model prediction and a rule-based annotation. Discuss any unexpected result as an example of model or rule limitations.',
+      ], () => div('stack', div('split', panel('Live demonstration', paragraph('Clear the dashboard, enter a new English sentence, and select Analyze.'),
+        paragraph('NASA announced a new mission in Florida on Friday.', 'article'),
+        element('div', {}, element('a', {href: 'http://127.0.0.1:5173', target: '_blank', rel: 'noopener', class: 'action'}, 'Open local NewsLens ↗')),
+        paragraph('Start the NewsLens app first. This slide deck runs independently.', 'muted')),
+        panel('Presenter handoffs', table(['Time', 'Presenter and focus'], [
+          ['0–4 min', 'MSP · Dashboard, tokens, stopwords'], ['4–6 min', 'NPM · Morphology'], ['6–8 min', 'AMZ · POS'],
+          ['8–10 min', 'SMW · Chunking'], ['10–12 min', 'TSND · NER'], ['12–14 min', 'All · Inspector, Pipeline, and new input'],
+        ], 'Fourteen minute run of show'))),
+      callout('Reading the results', 'Statistical tags and entity labels can be wrong. Chunks are shallow rule matches. Teaching segments cover a limited vocabulary. Verifying a news claim requires separate evidence.')));
+
+    let index = 0;
+    let presentation = false;
+    let restoreTo = null;
+
+    function renderStage() {
+      const active = slides[index];
+      const stage = $('stage');
+      stage.classList.toggle('hero-stage', active.id === 'intro');
+      const body = active.render();
+      if (active.id === 'intro') {
+        stage.replaceChildren(body);
+      } else {
+        stage.replaceChildren(div('stage-heading', paragraph(active.eyebrow, 'eyebrow'),
+          element('h1', {id: 'slide-heading', tabindex: '-1'}, active.title), paragraph(active.lede, 'lede')), body);
+      }
+    }
+
+    function announce(text) {
+      $('announce').textContent = text;
+    }
+
+    function update(announcement) {
+      const focused = document.activeElement;
+      const key = focused?.dataset.key;
+      const scroll = $('viewport').scrollTop;
+      renderStage();
+      if (key) Array.from($('stage').querySelectorAll('[data-key]')).find((node) => node.dataset.key === key)?.focus({preventScroll: true});
+      $('viewport').scrollTop = scroll;
+      if (announcement) announce(announcement);
+    }
+
+    function go(id, {historyEntry = true, focus = true} = {}) {
+      const next = typeof id === 'number' ? id : slides.findIndex((item) => item.id === id);
+      if (next < 0 || next >= slides.length) return;
+      index = next;
+      const slide = slides[index];
+      if (historyEntry && location.hash !== `#${slide.id}`) history.pushState(null, '', `#${slide.id}`);
+      renderStage();
+      $('viewport').scrollTop = 0;
+      $('location').textContent = `${slide.chapter} / ${slide.slot}`;
+      $('footer-location').textContent = slide.title;
+      $('slide-count').textContent = `${number(index + 1)} / ${number(slides.length)}`;
+      $('progress').value = index + 1;
+      $('prev').disabled = index === 0;
+      $('next').disabled = index === slides.length - 1;
+      for (const item of $('slide-nav').querySelectorAll('a')) {
+        if (item.dataset.slide === slide.id) item.setAttribute('aria-current', 'page');
+        else item.removeAttribute('aria-current');
+      }
+      document.title = `${slide.title} | NewsLens presentation`;
+      if (focus) $('slide-heading').focus({preventScroll: true});
+      announce(`Slide ${index + 1} of ${slides.length}: ${slide.title}`);
+    }
+
+    function buildNavigation() {
+      for (const chapter of new Set(slides.map((slide) => slide.chapter))) {
+        const group = element('section', {class: 'rail-section'}, element('h2', {}, chapter));
+        for (const [i, slide] of slides.entries()) {
+          if (slide.chapter === chapter) group.append(slideLink(slide.id, [element('span', {class: 'mono'}, number(i + 1)), slide.title], ''));
+        }
+        $('slide-nav').append(group);
+      }
+      $('progress').max = slides.length;
+    }
+
+    function openDialog(dialog) {
+      if ($('overview-dialog').open || $('notes-dialog').open) return;
+      restoreTo = document.activeElement;
+      dialog.showModal();
+    }
+
+    function openOverview() {
+      $('overview-grid').replaceChildren(...slides.map((slide, i) => element('button', {
+        type: 'button', class: 'overview-link', 'aria-current': i === index ? 'page' : null,
+        onclick: () => { $('overview-dialog').close(); go(i); },
+      }, element('small', {}, `${number(i + 1)} · ${slide.chapter}`), element('strong', {}, slide.title),
+      element('small', {}, slide.slot))));
+      openDialog($('overview-dialog'));
+    }
+
+    function openNotes() {
+      const slide = slides[index];
+      $('notes-body').replaceChildren(paragraph(slide.slot, 'eyebrow'), sectionHeading(slide.title),
+        ...slide.notes.map((item) => paragraph(item, 'note-copy')));
+      openDialog($('notes-dialog'));
+    }
+
+    function setPresentation(active) {
+      presentation = active;
+      document.body.classList.toggle('presenting', active);
+      $('viewport').scrollTop = 0;
+      $('slide-heading').focus({preventScroll: true});
+      announce(active ? 'Presentation mode on. Press Escape to exit.' : 'Presentation mode off.');
+    }
+
+    async function togglePresentation() {
+      if (presentation) {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else setPresentation(false);
+        return;
+      }
+      setPresentation(true);
+      if (document.fullscreenEnabled) {
+        try { await document.documentElement.requestFullscreen(); }
+        catch { /* The layout still works where fullscreen is restricted. */ }
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && presentation) setPresentation(false);
+    });
+
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest('a[data-slide]');
+      if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      go(link.dataset.slide);
+    });
+
+    document.querySelector('.skip-link').addEventListener('click', (event) => {
+      event.preventDefault();
+      $('slide-heading').focus();
+    });
+
+    $('prev').addEventListener('click', () => go(index - 1));
+    $('next').addEventListener('click', () => go(index + 1));
+    $('present').addEventListener('click', togglePresentation);
+    $('exit-present').addEventListener('click', togglePresentation);
+    $('overview').addEventListener('click', openOverview);
+    $('notes').addEventListener('click', openNotes);
+
+    for (const dialog of document.querySelectorAll('dialog')) {
+      dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+      dialog.addEventListener('close', () => {
+        if (document.activeElement === document.body && restoreTo?.isConnected && !restoreTo.closest('[hidden]')) restoreTo.focus();
+        restoreTo = null;
+      });
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
+      if ($('overview-dialog').open || $('notes-dialog').open) return;
+      if (event.target.closest('input, textarea, select, [contenteditable]')) return;
+      const key = event.key.toLowerCase();
+      if (key === 'escape' && presentation && !document.fullscreenElement) setPresentation(false);
+      else if (key === 'f') togglePresentation();
+      else if (key === 'g') openOverview();
+      else if (key === 'n') openNotes();
+      else if (key === 'arrowright' || key === 'pagedown' || (key === ' ' && !event.target.closest('button, a'))) go(index + 1);
+      else if (key === 'arrowleft' || key === 'pageup') go(index - 1);
+      else if (key === 'home') go(0);
+      else if (key === 'end') go(slides.length - 1);
+      else return;
+      event.preventDefault();
+    });
+
+    function goFromAddress(focus = true) {
+      const id = location.hash.slice(1);
+      if (id === slides[index].id && $('stage').hasChildNodes()) return;
+      go(slides.some((slide) => slide.id === id) ? id : 0, {historyEntry: false, focus});
+    }
+
+    window.addEventListener('hashchange', () => goFromAddress());
+    window.addEventListener('popstate', () => goFromAddress());
+    buildNavigation();
+    goFromAddress(false);
+  </script>
+</body>
+</html>

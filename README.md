@@ -32,7 +32,15 @@ After the first-time setup, double-click [start-newslens.bat](start-newslens.bat
 .\start-newslens.bat
 ```
 
-The launcher opens separate backend and frontend windows. Once both servers are ready, open [NewsLens](http://127.0.0.1:5173). To stop the app, close both windows or press Ctrl+C in each one.
+The launcher opens separate backend and frontend windows. Once both servers are ready, open [NewsLens](http://127.0.0.1:5173).
+
+From the same checkout, double-click [stop-newslens.bat](stop-newslens.bat) or run this command to close both windows opened by the launcher.
+
+```powershell
+.\stop-newslens.bat
+```
+
+For servers started in manual terminals, press Ctrl+C in each terminal.
 
 ### Manual setup and startup
 
