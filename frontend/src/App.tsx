@@ -3,11 +3,10 @@ import { Layout } from './components/Layout'
 import { modules, projectPages } from './navigation'
 import { Dashboard } from './pages/Dashboard'
 
-function Placeholder({ title, description, presenter }: { title: string; description?: string; presenter?: string }) {
+function Placeholder({ title, description }: { title: string; description?: string }) {
   return (
     <>
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
-      {presenter && <p className="mt-3 text-sm font-semibold text-teal-deep">Presenter {presenter}</p>}
       {description && <p className="mt-3 max-w-xl leading-relaxed text-muted">{description}</p>}
       <p className="mt-6 rounded-xl border border-line bg-white p-5 text-muted">
         Placeholder page for Phase 1. This feature will be added in a later phase.

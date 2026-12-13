@@ -9,6 +9,7 @@
 - [x] Added React, TypeScript, Vite, Tailwind CSS, React Router, and the npm lockfile.
 - [x] Configured the loopback Vite API proxy for development and build preview.
 - [x] Added the responsive dashboard and navigation with explicitly labeled module, pipeline, and About placeholders.
+- [x] Removed presenter labels and initials from the dashboard cards and module pages.
 - [x] Documented Windows PowerShell and macOS/Linux setup in the README.
 
 ## Verification
@@ -39,8 +40,29 @@ Verification used in-workspace npm cache and temporary directories. npm warned a
 | Frontend source | `frontend/src/main.tsx`, `App.tsx`, `navigation.ts`, `styles.css`, `api/health.ts`, `components/Layout.tsx`, `components/ModelStatus.tsx`, `pages/Dashboard.tsx`, `tests/setup.ts`, `tests/App.test.tsx` |
 | Documentation | `README.md`, `docs/IMPLEMENTATION_STATUS.md` |
 
+## Phase 2 · NLP backend core
+
+- [x] Added `POST /api/analyze` with typed input, normalized stopword options, and a typed response.
+- [x] Analyze the original text once per request with the loaded spaCy model. Tokens, sentences, chunks, and entities share Unicode code-point offsets and token IDs.
+- [x] Return an independent stopword view, model lemmas and grammatical features, POS tags, Porter stems, limited POS-guarded teaching segments, sentence-local flat chunks with matching IOB tags, and model entity spans.
+- [x] Return safe validation, missing-model, and internal-error responses without logging article content.
+- [x] Documented analysis requests and the current browser scope in the README.
+
+### Phase 2 verification
+
+Windows PowerShell, Python 3.11.15, spaCy 3.8.21, en_core_web_sm 3.8.0, and NLTK 3.9.2. Phase 2 used the existing dependency pins.
+
+| Check | Result |
+| --- | --- |
+| `python -m pytest -q` | 35 passed. Coverage includes one real model pass, Unicode offsets, repeated entities, empty and malformed requests, filtering independence, morphology, chunk grammar and IOB, missing-model behavior, and safe errors. |
+| `python -m pip check`, `python -m ruff check .`, `python -m ruff format --check app tests` | Passed |
+| `npm.cmd run lint`, `npm.cmd run test`, `npm.cmd run build` | Passed. Five frontend tests passed and the build passed TypeScript and Vite. |
+| Fresh loopback Uvicorn process | All five fictional samples and an unseen Unicode input returned analysis. The technology example returned 12 tokens, 5 chunks, and 3 entity mentions. The median over 7 warmed loopback requests for that example was 25.0 ms on this machine. |
+
+Phase 2 changed `backend/app/main.py`, `backend/app/schemas.py`, `backend/tests/test_api.py`, and the two setup and status documents. It added `backend/app/errors.py`, `backend/app/nlp/`, and backend tests for the analysis API, grammar, and morphology.
+
 ## Outstanding work
 
-- Phase 2 implements `POST /api/analyze` and the six linguistic computations.
-- Later frontend phases implement article input and sample selection, shared results, module views, Word Inspector, pipeline visualization, and Presentation Mode.
+- Phase 3 implements article input and sample selection, shared analysis state, and tokenization and stopword result pages.
+- Later phases implement the remaining module views, Word Inspector, pipeline visualization, and Presentation Mode.
 - Fresh-clone and whole-machine offline rehearsal are part of release verification.

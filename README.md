@@ -1,6 +1,6 @@
 # NewsLens
 
-NewsLens is an English-language news analysis project for a computational linguistics classroom. Phase 1 includes a responsive navigation shell, a local spaCy model readiness check, and an API serving five fictional articles. The analysis endpoint, interactive NLP modules, Word Inspector, pipeline visualization, and Presentation Mode are planned for later phases.
+NewsLens is an English-language news analysis project for a computational linguistics classroom. The local API analyzes an article with spaCy and NLTK and returns all six NLP results in one response. The browser app provides navigation and a live model readiness check. The input form, result pages, Word Inspector, pipeline visualization, and Presentation Mode are planned for later phases.
 
 ## Prerequisites
 
@@ -64,9 +64,27 @@ Open [NewsLens](http://127.0.0.1:5173) once both terminals are running. The dash
 | --- | --- |
 | [GET /api/health](http://127.0.0.1:8000/api/health) | HTTP 200 with the installed model and version, or HTTP 503 with `MODEL_UNAVAILABLE` and setup guidance |
 | [GET /api/samples](http://127.0.0.1:8000/api/samples) | Five fictional articles in technology, education, business, sports, and health |
+| `POST /api/analyze` | Token and sentence spans, stopword filtering, morphology, POS tags, chunks, named entities, and counts |
 | [GET /docs](http://127.0.0.1:8000/docs) | Swagger UI with locally served assets |
 
 If health returns `MODEL_UNAVAILABLE`, rerun the pinned requirements install command in the backend virtual environment, then restart Uvicorn. The sample endpoint and Swagger UI remain available while the model is unavailable.
+
+## Analyze an article
+
+Try `POST /api/analyze` in Swagger UI or run this PowerShell example while the backend is running.
+
+```powershell
+$sample = (Invoke-RestMethod http://127.0.0.1:8000/api/samples).samples[0]
+$body = @{ text = $sample.text } | ConvertTo-Json
+$result = Invoke-RestMethod http://127.0.0.1:8000/api/analyze -Method Post -ContentType 'application/json' -Body $body
+$result.stats
+$result.tokens | Format-Table id,text,lemma,stem,pos,tag,chunk_iob
+$result.entities
+```
+
+Provide 1–10,000 Unicode code points of nonblank text. Optional `options` set `add_stopwords`, `keep_stopwords`, and `exclude_nonwords`. Keep overrides take priority. The filtered view preserves the annotations from the original text, and all offsets refer to the original Unicode code points. The endpoint returns a structured HTTP 422 for invalid input and HTTP 503 if the model is unavailable.
+
+spaCy supplies model predictions, Porter stemming supplies separate text normalization, and teaching morpheme examples apply to a small list of words with matching POS tags. Chunking uses a flat sentence-local grammar. See the [API specification](docs/API_SPEC.md) for the exact response shape.
 
 ## Verification
 

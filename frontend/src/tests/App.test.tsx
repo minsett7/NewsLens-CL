@@ -49,6 +49,9 @@ test('opens each placeholder from the navigation and marks the current page', as
   mockHealth({ status: 'ready', model: 'en_core_web_sm', model_version: '3.8.0' })
   renderApp()
 
+  const presenterText = /\bpresenter\b|\b(?:MSP|NPM|AMZ|SMW|TSND)\b/i
+  expect(screen.queryByText(presenterText)).not.toBeInTheDocument()
+
   const navigation = within(screen.getByRole('navigation', { name: 'Main navigation' }))
   for (const title of [
     'Tokenization',
@@ -64,6 +67,7 @@ test('opens each placeholder from the navigation and marks the current page', as
     await user.click(link)
     expect(screen.getByRole('heading', { name: title, level: 1 })).toBeInTheDocument()
     expect(screen.getByText(/Placeholder page for Phase 1/)).toBeInTheDocument()
+    expect(screen.queryByText(presenterText)).not.toBeInTheDocument()
     expect(link).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('main')).toHaveFocus()
   }

@@ -37,6 +37,9 @@ def test_missing_model_reports_setup_and_preserves_samples(
         assert error["code"] == "MODEL_UNAVAILABLE"
         assert "requirements-model.txt" in error["message"]
         assert "private model path" not in response.text
+        analysis = client.post("/api/analyze", json={"text": "The lab opened."})
+        assert analysis.status_code == 503
+        assert analysis.json() == response.json()
         assert client.get("/api/samples").status_code == 200
         assert client.get("/docs").status_code == 200
 
@@ -79,4 +82,6 @@ def test_swagger_assets_are_served_locally(monkeypatch: MonkeyPatch) -> None:
             assert path in docs.text
             assert client.get(path).status_code == 200
         schema = client.get("/openapi.json").json()
-        assert set(schema["paths"]) == {"/api/health", "/api/samples"}
+        assert set(schema["paths"]) == {"/api/health", "/api/samples", "/api/analyze"}
+        analysis = schema["paths"]["/api/analyze"]["post"]
+        assert set(analysis["responses"]) == {"200", "422", "503", "500"}
