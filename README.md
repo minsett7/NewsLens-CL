@@ -12,6 +12,18 @@ The Windows setup was verified with Python 3.11.15, Node.js 24.14.0, and npm 11.
 
 ## Windows PowerShell
 
+Install the prerequisites above, then run the repository’s [setup-newslens.bat](setup-newslens.bat) from the project root. It creates or repairs the backend virtual environment and installs the pinned Python packages, spaCy model, and frontend dependencies.
+
+```powershell
+.\setup-newslens.bat
+```
+
+To use a specific 64-bit Python 3.11 installation, pass the full path to its executable.
+
+```powershell
+.\setup-newslens.bat 'C:\path\to\Python311\python.exe'
+```
+
 After the first-time setup, double-click [start-newslens.bat](start-newslens.bat) or run this command from the repository root.
 
 ```powershell
@@ -20,7 +32,7 @@ After the first-time setup, double-click [start-newslens.bat](start-newslens.bat
 
 The launcher opens separate backend and frontend windows. Once both servers are ready, open [NewsLens](http://127.0.0.1:5173). To stop the app, close both windows or press Ctrl+C in each one.
 
-### First-time setup and manual startup
+### Manual setup and startup
 
 Start each terminal at the repository root.
 

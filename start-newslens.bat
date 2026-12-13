@@ -29,7 +29,7 @@ echo NewsLens will be available at http://127.0.0.1:5173 once both servers are r
 exit /b 0
 
 :setup_required
-echo Follow the Windows PowerShell setup in README.md, then run this script again.
+echo Run setup-newslens.bat, then run this script again.
 pause
 exit /b 1
 
