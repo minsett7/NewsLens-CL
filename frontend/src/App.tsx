@@ -3,6 +3,7 @@ import { Link, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { modules } from './navigation'
 import { About } from './pages/About'
+import { ArticleLibrary } from './pages/ArticleLibrary'
 import { Chunking } from './pages/Chunking'
 import { Dashboard } from './pages/Dashboard'
 import { Entities } from './pages/Entities'
@@ -38,6 +39,7 @@ export function App() {
         <Route element={<Layout />}>
           <Route index element={<Dashboard />} />
           {modules.map(({ path }) => <Route key={path} path={path} element={modulePages[path]} />)}
+          <Route path="/library" element={<ArticleLibrary />} />
           <Route path="/pipeline" element={<Pipeline />} />
           <Route path="/about" element={<About />} />
           <Route path="*" element={<NotFound />} />

@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-NewsLens demonstrates six computational linguistics concepts using English news-style text. The user pastes a headline, sentence or article, or selects a built-in fictional example. A single analysis returns aligned linguistic annotations and statistics. The user navigates between dedicated pages without re-analyzing and may inspect any word. It is an educational analyzer, not a news fact-checker, summarizer, chatbot or web scraper. English only; no account, saved history, cloud, external API or database. Articles stay in local application memory for the demo.
+NewsLens demonstrates six computational linguistics concepts using English news-style text. The user pastes a headline, sentence or article, or selects a built-in fictional example. A single analysis returns aligned linguistic annotations and statistics. The user navigates between dedicated pages without re-analyzing and may inspect any word. It is an educational analyzer, not a news fact-checker, summarizer, chatbot or web scraper. The English-language app runs locally without accounts, cloud services, external APIs, or a database. Dashboard drafts stay in memory. The Article Library stores explicitly uploaded articles and their complete annotations as local JSON files.
 
 ### Team
 
@@ -128,13 +128,19 @@ Click or keyboard-select a token on any annotation view to open a panel with tex
 
 Toggle presentation mode (larger font, simplified navigation, collapsible sidebar, projector-friendly contrast, keyboard navigation, clear exit; browser fullscreen optional). About page: academic purpose, five presenters, methods, limitations and versions. Each module includes Definition, How it works, interactive results, application and limitations. Optional JSON export after core completion; live URLs, custom regex and dark theme are deferred unless explicitly approved.
 
+### 10. Article Library
+
+Accept news and blog articles through a UTF-8 plain-text file or pasted text. Save the title, type, exact original text and complete six-module response. Each upload runs through the existing analyzer and can be reopened in the dashboard and shared module pages. The local collection survives a server restart.
+
+Run the same pipeline on each submitted query. Compare its non-stopword lemmas, matching title words, multi-token noun and prepositional chunks, and named entities with the processed uploads. Rank by weighted overlaps and show the matched features. Fine POS tags support search through chunking. A search without overlaps returns no results. Search covers the local uploads and uses lexical evidence.
+
 ## UI guidance
 
 Professional news-analysis dashboard with off-white background, dark navy text, restrained teal accent and discrete colored linguistic labels. Desktop sidebar and top bar; responsive mobile drawer. Large text area and summary cards, then full-width annotated article with scrollable details table. Consistent page titles, presenter label, category legend, tooltips/focus and empty states. Prefer local system fonts. Avoid external images or decorative animations. Use accessible contrast, semantic buttons, keyboard focus, readable table headers, reduced motion, no color-only meaning. On a 1280×720 projector the main content and navigation should remain readable without horizontal page overflow.
 
 ## Non-functional requirements
 
-Localhost only by default; no text storage, analytics or external runtime network calls. Input max 10,000 code points, sample availability offline. Clear model-missing error; no fake fallback. Use a reasonable request timeout and report slow analysis; aim for under 3 seconds on a warmed ordinary laptop for a typical short sample, measure instead of guaranteeing performance. Use explicit request/response validation, safe text rendering, deterministic chunk rules, unit/integration tests and reproducible install instructions. No hardcoded analysis results except clearly marked theory examples and test fixtures.
+Localhost only by default. Store uploaded articles only in the Git-ignored local library directory. No analytics or external runtime network calls. Input max 10,000 code points, sample availability offline. Clear model-missing error; no fake fallback. Use a reasonable request timeout and report slow analysis; aim for under 3 seconds on a warmed ordinary laptop for a typical short sample, measure instead of guaranteeing performance. Use explicit request/response validation, safe text rendering, deterministic chunk rules, unit/integration tests and reproducible install instructions. No hardcoded analysis results except clearly marked theory examples and test fixtures.
 
 ## Acceptance checklist
 

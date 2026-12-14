@@ -1,8 +1,10 @@
+from datetime import datetime
 from typing import Annotated, Literal
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-ErrorCode = Literal["VALIDATION_ERROR", "MODEL_UNAVAILABLE", "INTERNAL_ERROR"]
+ErrorCode = Literal["VALIDATION_ERROR", "MODEL_UNAVAILABLE", "INTERNAL_ERROR", "ARTICLE_NOT_FOUND"]
 
 
 class HealthResponse(BaseModel):
@@ -163,3 +165,34 @@ class AnalyzeResponse(BaseModel):
     chunk_distribution: dict[str, int]
     chunk_grammar: str
     warnings: list[str]
+
+
+class ArticleUpload(AnalyzeRequest):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+    kind: Literal["news", "blog"]
+
+
+class ArticleQuery(BaseModel):
+    model_config = ConfigDict(strict=True)
+    query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+
+
+class ArticleSummary(BaseModel):
+    id: UUID
+    title: str
+    kind: Literal["news", "blog"]
+    preview: str
+
+
+class ArticleMatch(ArticleSummary):
+    matched_terms: list[str]
+    matched_phrases: list[str]
+    matched_entities: list[str]
+
+
+class StoredArticle(BaseModel):
+    id: UUID
+    title: str
+    kind: Literal["news", "blog"]
+    saved_at: datetime
+    analysis: AnalyzeResponse

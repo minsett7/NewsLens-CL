@@ -72,6 +72,17 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
     selectToken(null)
   }
 
+  function openSavedAnalysis(analysis: AnalysisResponse) {
+    const filters: FilterDraft = {
+      add: analysis.options.add_stopwords.join(', '),
+      keep: analysis.options.keep_stopwords.join(', '),
+      excludeNonwords: analysis.options.exclude_nonwords,
+    }
+    updateDraft(() => ({ text: analysis.text, sampleId: '', filters }))
+    setCompleted({ result: analysis, filters })
+    selectToken(null)
+  }
+
   async function submit() {
     if (active.current) return
     const validation = textError ?? filterError
@@ -110,7 +121,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
   return (
     <AnalysisContext.Provider value={{
       draft, textLength, textError, filterError, result, pending, stale, error,
-      selectedId: selection?.id ?? null, selection, selectToken, selectSample, setText, setFilters, submit, clear,
+      selectedId: selection?.id ?? null, selection, selectToken, selectSample, setText, setFilters, openSavedAnalysis, submit, clear,
     }}>
       {children}
     </AnalysisContext.Provider>

@@ -96,6 +96,17 @@ Paste an article or choose a fictional sample and select **Analyze**. Open the m
 
 The article, results, and token selection persist during navigation. Editing the draft keeps the previous result visible with a warning until a new analysis succeeds.
 
+### Save and search articles
+
+To try the library without preparing a file, click **Add demo articles**. NewsLens analyzes three fictional news articles and three fictional blog posts and saves their results in your local collection. Try `Singapore solar research`, `Bangkok flood warning`, or `football` to compare matches. Clicking **Add demo articles** again keeps one copy of each sample.
+
+1. Open **Article Library** from the menu or dashboard.
+2. Select **News** or **Blog**, enter a title, and upload a UTF-8 `.txt` file or paste up to 10,000 characters.
+3. Select **Analyze and save** to store the original text and all six NLP results.
+4. Search for a topic or name. For example, `research center in Singapore` can match the words, the phrase, and the named place in different uploads. Select **Open analysis** to view the stored result on the dashboard and explore the six module pages.
+
+Uploads are saved as local JSON files in `backend/article-library/`, which Git ignores. They survive a server restart. Search ranks overlaps in keywords, titles, phrases, and entities in your saved collection. It works offline with the same dependencies as the analyzer.
+
 Open **NLP Pipeline** to follow the shared document through the six modules. After analysis, the diagram links to the current results and shows the installed spaCy component order. **About** shows the project methods and the versions reported with the analysis.
 
 Select **Presentation mode** for larger text and a collapsed sidebar. Use **Menu** to open the full navigation. Press **Esc** to close an open menu, then press **Esc** again to leave Presentation Mode. You can also select **Exit presentation mode** from the top bar. All five fictional samples are served by the local backend after setup.
@@ -105,11 +116,14 @@ Select **Presentation mode** for larger text and a collapsed sidebar. Use **Menu
 | [GET /api/health](http://127.0.0.1:8000/api/health) | HTTP 200 with the installed model and version, or HTTP 503 with `MODEL_UNAVAILABLE` and setup guidance |
 | [GET /api/samples](http://127.0.0.1:8000/api/samples) | Five fictional articles in technology, education, business, sports, and health |
 | `POST /api/analyze` | Token and sentence spans, stopword filtering, morphology, POS tags, chunks, named entities, and counts |
+| `GET /api/articles` and `POST /api/articles` | Browse the local library or save an article and its analysis |
+| `POST /api/articles/search` | Ranked matches and the keywords, phrases, and entities that matched |
+| `GET /api/articles/{article_id}` | An article and its complete saved analysis |
 | [GET /docs](http://127.0.0.1:8000/docs) | Swagger UI with locally served assets |
 
 ## Architecture
 
-The React app keeps the article and its result in browser memory. Vite forwards `/api` requests to the local FastAPI server. FastAPI validates the text, runs the installed spaCy pipeline once, and returns aligned tokens, sentences, and annotations with Unicode code-point offsets.
+The React app keeps the active analysis in browser memory. The Article Library stores explicitly saved uploads on the local backend. Vite forwards `/api` requests to the local FastAPI server. FastAPI validates the text, runs the installed spaCy pipeline once, and returns aligned tokens, sentences, and annotations with Unicode code-point offsets.
 
 spaCy supplies token boundaries, lemmas, grammatical features, POS tags, stopword flags, and entity spans. NLTK supplies Porter stems and sentence-level phrase chunking based on the fine POS tags. The teaching lexicon adds morpheme examples for selected words. Stopword filtering derives a separate view from the original tokens, so grammatical and entity annotations keep the original context.
 

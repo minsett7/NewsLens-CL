@@ -104,3 +104,30 @@ export interface AnalysisResponse {
   chunk_grammar: string
   warnings: string[]
 }
+
+
+export type ArticleKind = 'news' | 'blog'
+
+export interface ArticleUpload {
+  title: string
+  kind: ArticleKind
+  text: string
+}
+
+export interface ArticleSummary {
+  id: string
+  title: string
+  kind: ArticleKind
+  preview: string
+}
+
+export interface ArticleMatch extends ArticleSummary {
+  matched_terms: string[]
+  matched_phrases: string[]
+  matched_entities: string[]
+}
+
+export interface StoredArticle extends Omit<ArticleSummary, 'preview'> {
+  saved_at: string
+  analysis: AnalysisResponse
+}

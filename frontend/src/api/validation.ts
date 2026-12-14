@@ -1,4 +1,4 @@
-import type { AnalysisResponse, AnalysisStats, Sample } from './types'
+import type { AnalysisResponse, AnalysisStats, ArticleMatch, ArticleSummary, Sample, StoredArticle } from './types'
 
 type JsonRecord = Record<string, unknown>
 
@@ -87,4 +87,24 @@ export function isAnalysisResponse(value: unknown): value is AnalysisResponse {
 export function isSample(value: unknown): value is Sample {
   return isRecord(value) && isString(value.id) && isString(value.title) &&
     isString(value.category) && isString(value.text) && value.fictional === true
+}
+
+
+function isArticle(value: unknown): value is Record<string, unknown> {
+  return isRecord(value) && isString(value.id) && isString(value.title) &&
+    (value.kind === 'news' || value.kind === 'blog')
+}
+
+export function isArticleSummary(value: unknown): value is ArticleSummary {
+  return isArticle(value) && isString(value.preview)
+}
+
+export function isArticleMatch(value: unknown): value is ArticleMatch {
+  return isRecord(value) && isArticleSummary(value) &&
+    listOf(value.matched_terms, isString) &&
+    listOf(value.matched_phrases, isString) && listOf(value.matched_entities, isString)
+}
+
+export function isStoredArticle(value: unknown): value is StoredArticle {
+  return isArticle(value) && isString(value.saved_at) && isAnalysisResponse(value.analysis)
 }

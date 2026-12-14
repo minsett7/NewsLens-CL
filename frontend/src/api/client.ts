@@ -1,5 +1,5 @@
-import type { AnalysisResponse, AnalyzeRequest, Sample } from './types'
-import { isAnalysisResponse, isRecord, isSample } from './validation'
+import type { AnalysisResponse, AnalyzeRequest, ArticleMatch, ArticleSummary, ArticleUpload, Sample } from './types'
+import { isAnalysisResponse, isArticleMatch, isArticleSummary, isRecord, isSample, isStoredArticle } from './validation'
 
 export const REQUEST_TIMEOUT_MS = 10_000
 
@@ -56,4 +56,33 @@ export async function fetchAnalysis(payload: AnalyzeRequest, signal: AbortSignal
   })
   if (isAnalysisResponse(data) && data.text === payload.text) return data
   throw new Error('The local API returned an invalid analysis response.')
+}
+
+
+async function articleRequest(path: string, signal: AbortSignal, body?: object) {
+  return requestJson(path, signal, body && {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export async function fetchArticles(query: string, signal: AbortSignal): Promise<(ArticleSummary | ArticleMatch)[]> {
+  const data = query
+    ? await articleRequest('/api/articles/search', signal, { query })
+    : await articleRequest('/api/articles', signal)
+  if (Array.isArray(data) && data.every(query ? isArticleMatch : isArticleSummary)) return data
+  throw new Error('The local API returned an invalid article list.')
+}
+
+export async function uploadArticle(payload: ArticleUpload, signal: AbortSignal) {
+  const data = await articleRequest('/api/articles', signal, payload)
+  if (isArticleSummary(data)) return data
+  throw new Error('The local API returned an invalid saved article.')
+}
+
+export async function fetchArticle(id: string, signal: AbortSignal) {
+  const data = await articleRequest(`/api/articles/${encodeURIComponent(id)}`, signal)
+  if (isStoredArticle(data) && data.id === id) return data
+  throw new Error('The local API returned an invalid saved analysis.')
 }

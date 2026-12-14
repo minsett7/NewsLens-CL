@@ -21,6 +21,14 @@ def validation_message(error: RequestValidationError) -> str:
     # Validation errors may carry article text in fields such as input, body and ctx.
     first = error.errors()[0]
     field = first["loc"][1:2]
+    if field == ("title",):
+        return "Enter an article title of up to 160 characters."
+    if field == ("kind",):
+        return "Choose News or Blog for the article type."
+    if field == ("query",):
+        return "Enter a search of 1 to 300 characters."
+    if field == ("article_id",):
+        return "Use a valid article ID."
     if field == ("text",):
         if first["type"] in {"string_too_short", "value_error"}:
             return "Text must not be empty."
@@ -30,7 +38,7 @@ def validation_message(error: RequestValidationError) -> str:
             "Options must be an object. Use a boolean for exclude_nonwords and at most "
             "50 single entries per stopword list, each up to 50 Unicode code points."
         )
-    return "Send a valid JSON object containing a text string."
+    return "Send valid JSON with the required fields."
 
 
 class AnalysisRoute(APIRoute):

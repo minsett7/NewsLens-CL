@@ -173,6 +173,15 @@ The technology sample returned 12 tokens, 5 chunks, and 3 entity mentions. The m
 - Ran `node --check` on the embedded script. Tested the deck from a local file in Chrome 158.0.8127.108 at 1280×720 and 390×844, including navigation and history, notes, overview, presentation mode, and each module's controls. The offline browser check observed zero external requests. Projector rehearsal remains a classroom check.
 - Ruff and all 35 backend tests passed. Frontend lint, all 22 tests, TypeScript checking, and Vite production bundling passed. Vitest used `--configLoader runner` and Vite built into a temporary output directory.
 
+## Local article library
+
+- Added UTF-8 text-file uploads and pasted articles for English news and blogs. Each save writes the original text and all six NLP results into a Git-ignored local JSON record. Reopening an upload hydrates the existing dashboard and module pages from that record.
+- Added offline search over saved uploads. Results are ranked by keyword, title, phrase, and entity matches. The listing shows which features matched. [API specification](API_SPEC.md)
+- Verified persistence across backend lifespans, duplicate submissions, search ordering and match explanations with the installed spaCy model. All 37 backend tests passed with `python -m pytest -q -p no:cacheprovider`. Ruff passed with `python -m ruff check --no-cache app tests`.
+- ESLint, all 23 frontend tests, TypeScript checking, and the Vite production build passed. Headless Chrome at 390×844 uploaded a real text file through the frontend, found it after reload, searched its stored analysis, and opened the saved entity results. The tested page flow made no external network requests.
+
+- Added a six-item fictional demo collection through the existing upload flow. Chrome confirmed that adding it twice creates six records and that both Singapore results rank above London for `Singapore solar research`. Also checked `Bangkok flood warning`, `football`, and reopening a saved demo. ESLint, all 24 frontend tests, TypeScript checking, and the production build passed.
+
 ## Before class
 
 - Run the launcher and the technology sample on the presentation laptop with the projector connected.

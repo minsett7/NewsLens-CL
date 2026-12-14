@@ -32,6 +32,7 @@ export const modules = [
 ] as const
 
 export const projectPages = [
+  { path: '/library', title: 'Article Library' },
   { path: '/pipeline', title: 'NLP Pipeline' },
   { path: '/about', title: 'About' },
 ] as const

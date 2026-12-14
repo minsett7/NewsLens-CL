@@ -15,6 +15,7 @@ export function Dashboard() {
         <p className="mt-3 max-w-3xl leading-relaxed text-muted">
           Analyze an English headline or article and explore six kinds of linguistic annotations from the same result.
         </p>
+        <Link to="/library" className="mt-3 inline-block font-semibold text-teal-deep underline">Upload or search saved articles</Link>
       </div>
 
       <section aria-labelledby="article-heading" className="rounded-xl border border-line bg-white p-5 sm:p-6">

@@ -82,6 +82,9 @@ def test_swagger_assets_are_served_locally(monkeypatch: MonkeyPatch) -> None:
             assert path in docs.text
             assert client.get(path).status_code == 200
         schema = client.get("/openapi.json").json()
-        assert set(schema["paths"]) == {"/api/health", "/api/samples", "/api/analyze"}
+        assert {"/api/health", "/api/samples", "/api/analyze"} <= set(schema["paths"])
+        assert schema["paths"]["/api/articles"]["post"]["responses"].keys() >= {"201", "422", "503", "500"}
+        assert "/api/articles/search" in schema["paths"]
+        assert "/api/articles/{article_id}" in schema["paths"]
         analysis = schema["paths"]["/api/analyze"]["post"]
         assert set(analysis["responses"]) == {"200", "422", "503", "500"}

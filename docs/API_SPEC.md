@@ -1,6 +1,6 @@
 # API specification (implementation target)
 
-Base URL: `http://127.0.0.1:8000/api`. JSON UTF-8. Version 1. Use Pydantic models and matching TypeScript types. The endpoints are proposed, not deployed yet. Swagger: `/docs` on backend.
+Base URL: `http://127.0.0.1:8000/api`. JSON UTF-8. Version 1. Use Pydantic models and matching TypeScript types. The endpoints run on the local backend. Swagger: `/docs` on backend.
 
 ## GET /api/health
 
@@ -81,7 +81,20 @@ Example token shape (illustrative, from the above sentence, not a verified model
 - Token IDs contiguous, and every token belongs to exactly one exported sentence. Each token has at most one chunk and entity. Chunk IOB and memberships match. `B` begins a span, subsequent members `I`; others `O`.
 - total_tokens = word_tokens + punctuation_tokens + other_tokens. total_tokens = retained_token_count + stopword_count + excluded_nonword_count. Lists partition token IDs. All distributions sum to the appropriate totals. Removed percentage uses word_tokens denominator, or zero.
 - 422 for invalid JSON/schema/blank/over-limit text/options, 503 model unavailable, 500 unexpected internal failure. Use uniform JSON `{ "error": { "code": "VALIDATION_ERROR", "message": "Text must not be empty." } }` with optional safe `details`; do not include raw article or stack trace in errors. Codes: VALIDATION_ERROR, MODEL_UNAVAILABLE, INTERNAL_ERROR. A frontend network/timeout error may be local and need not follow server shape.
-- Input text is never executed as HTML or instructions. No URL fetching. No persistence.
+- Input text is never executed as HTML or instructions. The analyzer does no URL fetching. `POST /api/analyze` does not save results.
+
+## Article Library
+
+| Method and path | Request | Success |
+| --- | --- | --- |
+| `GET /api/articles` | None | 200 with an array of article summaries, newest first |
+| `POST /api/articles` | Analysis request with `title` (1–160 code points after trimming) and `kind` (`news` or `blog`) | 201 with the summary. The same normalized request returns the same article ID. |
+| `POST /api/articles/search` | JSON `{"query":"research center in Singapore"}`, 1–300 code points after trimming | 200 with matching summaries enriched with `matched_terms`, `matched_phrases`, and `matched_entities` string arrays, highest score first |
+| `GET /api/articles/{article_id}` | UUID | 200 with `id`, `title`, `kind`, `saved_at`, and the full `analysis` response |
+
+Each summary includes `id`, `title`, `kind`, and a text preview. Search scores two points per distinct matched keyword, two extra points per matched title word, three points per exact normalized multi-token noun or prepositional phrase, and four points per exact normalized entity name. Ties favor newer uploads. Keywords use non-stopword lemmas from the stored annotations. Titles also match surface forms. Article uploads preserve the complete analysis in a local JSON file.
+
+Invalid input returns 422. Upload and search require the installed model and return 503 if it is unavailable. Listing or opening stored articles can continue without the model. A missing article returns 404 with `ARTICLE_NOT_FOUND`.
 
 ## Manual API check after implementation (PowerShell)
 

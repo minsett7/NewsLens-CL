@@ -61,6 +61,7 @@ interface AnalysisState {
   selectSample: (sample: Sample) => void
   setText: (text: string) => void
   setFilters: (update: Partial<FilterDraft>) => void
+  openSavedAnalysis: (analysis: AnalysisResponse) => void
   submit: () => Promise<void>
   clear: () => void
 }
